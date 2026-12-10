@@ -304,12 +304,12 @@ export function createFlashMemo3D({ canvas, onReady }) {
   }
 
   const tex = {
-    heroLight: loadTex('assets/ui/hero-light-clean.webp'),
-    heroDark: loadTex('assets/ui/hero-dark-clean.webp'),
-    recording: loadTex('assets/ui/recording-clean.webp'),
-    bigbang: loadTex('assets/ui/bigbang-clean.webp'),
-    workshop: loadTex('assets/ui/workshop-clean.webp'),
-    collection: loadTex('assets/ui/collection-clean.webp'),
+    heroLight: loadTex('assets/ui/hero-light-clean.webp?v=2'),
+    heroDark: loadTex('assets/ui/hero-dark-clean.webp?v=2'),
+    recording: loadTex('assets/ui/recording-clean.webp?v=2'),
+    bigbang: loadTex('assets/ui/bigbang-clean.webp?v=2'),
+    workshop: loadTex('assets/ui/workshop-clean.webp?v=2'),
+    collection: loadTex('assets/ui/collection-clean.webp?v=2'),
     dialRound: loadTex('assets/ui/dial-round-light.webp'),
     dialSquare: loadTex('assets/ui/dial-square-dark.webp'),
     aluBump: loadTex('assets/skeuo/texture_00_aluminium_seamless.png', false),
