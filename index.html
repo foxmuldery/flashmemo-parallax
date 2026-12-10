@@ -150,161 +150,14 @@
         sizes="100vw" loading="lazy" decoding="async" alt="" aria-hidden="true" />
     </div>
 
-    <!-- Viewport-anchored 2.5D Real Skeuomorphic 留声闪记 Product Planes -->
-    <div class="product-layer" id="product-layer">
-      <!-- Product 1: Real hero-light skeuomorphic card deck -->
-      <div class="product-group" id="prod-1" aria-hidden="false">
-        <div class="ui-stage ui-stage--cover-slab" id="s1-product">
-          <div class="device-slab device-slab--light device-slab--cover">
-            <img src="assets/ui/hero-light-clean.webp" loading="eager" decoding="async" fetchpriority="high" alt="留声闪记浅色拟物语音卡片机真实界面：模拟 VU 表、彩色书脊纸叠与朱红录音键" />
-          </div>
-        </div>
-        <div class="float-layer float-layer--clip" id="s1-float" aria-hidden="true">
-          <img src="assets/skeuo/fg_02_paperclip_steel.png" alt="" class="skeuo-prop skeuo-prop--clip" />
-        </div>
-      </div>
+    <!-- Interactive 360° Three.js 3D Stage (Real Skeuomorphic Flash Memo Instruments) -->
+    <canvas id="stage-3d-canvas" class="stage-3d-canvas" aria-label="留声闪记 3D 可拖拽互动拟物模型"></canvas>
 
-      <!-- Product 2: Real thermal recording console + real machined silver tone dial -->
-      <div class="product-group" id="prod-2" aria-hidden="true">
-        <div class="ui-stage ui-stage--device" id="s2-product">
-          <div class="device-slab device-slab--dark">
-            <img src="assets/ui/recording-clean.webp" loading="lazy" decoding="async" alt="留声闪记热敏纸带录音机台真实界面：离线实时吐字与模拟 VU 表" />
-          </div>
-        </div>
-        <div class="float-layer float-layer--knob" id="s2-float" aria-hidden="true">
-          <img src="assets/skeuo/rotor_tone_dial_knob_v2.webp" loading="lazy" alt="" class="skeuo-prop skeuo-prop--knob" id="s2-rotor" />
-        </div>
-      </div>
-
-      <!-- Product 3: Real Big Bang 3D keycap interface + real skeuomorphic ceramic keycaps -->
-      <div class="product-group" id="prod-3" aria-hidden="true">
-        <div class="ui-stage ui-stage--device" id="s3-product">
-          <div class="device-slab device-slab--dark">
-            <img src="assets/ui/bigbang-clean.webp" loading="lazy" decoding="async" alt="留声闪记大爆炸拆字真实界面：立体机械键帽词块点选重组" />
-          </div>
-        </div>
-        <div class="float-layer float-layer--keycaps" id="s3-float" aria-hidden="true">
-          <img src="assets/skeuo/keycap_active.png" loading="lazy" alt="" class="skeuo-prop skeuo-prop--keycap-on" />
-          <img src="assets/skeuo/keycap_idle.png" loading="lazy" alt="" class="skeuo-prop skeuo-prop--keycap-off" />
-        </div>
-      </div>
-
-      <!-- Product 4: Real 300DPI Film Workshop + staggered Real Collection Long-Image -->
-      <div class="product-group" id="prod-4" aria-hidden="true">
-        <div class="ui-stage ui-stage--duo-phones" id="s4-product">
-          <div class="device-slab device-slab--dark device-slab--primary">
-            <img src="assets/ui/workshop-clean.webp" loading="lazy" decoding="async" alt="留声闪记 300DPI 胶片分享工坊真实界面" />
-          </div>
-          <div class="device-slab device-slab--dark device-slab--companion">
-            <img src="assets/ui/collection-clean.webp" loading="lazy" decoding="async" alt="留声闪记精选合集长图真实界面" />
-          </div>
-        </div>
-        <div class="float-layer float-layer--tearbar" id="s4-float" aria-hidden="true">
-          <img src="assets/skeuo/fg_04_tear_bar_lip.png" loading="lazy" alt="" class="skeuo-prop skeuo-prop--tearbar" />
-        </div>
-      </div>
-
-      <!-- Product 5: Real Watch Dial Faces ONLY (zero third-party watch lugs/crowns) + dark flywheel -->
-      <div class="product-group" id="prod-5" aria-hidden="true">
-        <div class="ui-stage ui-stage--dials" id="s5-product">
-          <figure class="medallion medallion--round">
-            <div class="medallion-ring medallion-ring--round">
-              <img src="assets/ui/dial-round-light.webp" loading="lazy" decoding="async" alt="留声闪记圆形极简指针表盘真实界面" />
-            </div>
-            <figcaption>圆形极简指针表盘 · 一键秒录</figcaption>
-          </figure>
-          <figure class="medallion medallion--square">
-            <div class="medallion-ring medallion-ring--square">
-              <img src="assets/ui/dial-square-dark.webp" loading="lazy" decoding="async" alt="留声闪记方形三槽快录表盘真实界面" />
-            </div>
-            <figcaption>方形三槽快录表盘 · 抬腕直达</figcaption>
-          </figure>
-        </div>
-        <div class="float-layer float-layer--flywheel" id="s5-float" aria-hidden="true">
-          <img src="assets/skeuo/rotor_flywheel_disc_v2.webp" loading="lazy" alt="" class="skeuo-prop skeuo-prop--flywheel" id="s5-rotor" />
-        </div>
-      </div>
-
-      <!-- Product 6: Real Tactile Skeuomorphic Privacy Archive Console (built with real GitHub skeuo textures & hardware) -->
-      <div class="product-group" id="prod-6" aria-hidden="true">
-        <div class="ui-stage ui-stage--vault" id="s6-product">
-          <div class="skeuo-vault" aria-label="留声闪记本地优先隐私档案控制台">
-            <img src="assets/skeuo/fg_02_paperclip_steel.png" loading="lazy" alt="" class="vault-clip" aria-hidden="true" />
-            <div class="vault-plate">
-              <div class="vault-plate-top">
-                <span class="vault-led"><i></i>LOCAL-FIRST ARCHIVE</span>
-                <img src="assets/skeuo/piano_key_idle.png" loading="lazy" alt="" class="vault-stud" aria-hidden="true" />
-              </div>
-              <div class="vault-sheet">
-                <div class="vault-row">
-                  <span class="vault-tag">TIER 01</span>
-                  <div>
-                    <strong>默认 100% 本机离线</strong>
-                    <p>原始录音、SenseVoice 端侧转写与卡片全部留存本机，零账号、零广告、零追踪 SDK。</p>
-                  </div>
-                </div>
-                <div class="vault-row">
-                  <span class="vault-tag">TIER 02</span>
-                  <div>
-                    <strong>云同步直连你的个人网盘</strong>
-                    <p>默认关闭；开启后直连系统个人云或标准 WebDAV 私有云，绝不经开发者服务器中转。</p>
-                  </div>
-                </div>
-                <div class="vault-row">
-                  <span class="vault-tag">TIER 03</span>
-                  <div>
-                    <strong>.zip 保险箱随时带走 · 完整控制权</strong>
-                    <p>权限按需触发、日志自动脱敏，删除前需推满朱红安全滑杆杜绝误触。</p>
-                  </div>
-                </div>
-              </div>
-              <img src="assets/skeuo/fg_04_tear_bar_lip.png" loading="lazy" alt="" class="vault-tearbar" aria-hidden="true" />
-              <div class="vault-slider-tray">
-                <img src="assets/skeuo/return_bar_orange.png" loading="lazy" alt="" class="vault-orange-bar" aria-hidden="true" />
-                <span>朱红物理防误删安全滑杆 · 数据完全由你掌控</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Product 7: Real hero-dark skeuomorphic card deck + release matrix -->
-      <div class="product-group" id="prod-7" aria-hidden="true">
-        <div class="ui-stage ui-stage--finale" id="s7-product">
-          <div class="device-slab device-slab--dark device-slab--finale-phone">
-            <img src="assets/ui/hero-dark-clean.webp" loading="lazy" decoding="async" alt="留声闪记暗色拟物语音卡片机真实界面" />
-          </div>
-          <div class="fm-release-board" aria-label="留声闪记全生态公测版本总览">
-            <div class="fm-rb-head">
-              <span class="fm-brand fm-brand--dark"><i class="fm-dot"></i>留声闪记 FLASH MEMO</span>
-              <span class="fm-rb-pill">免费公测 · 简 / 繁 / EN</span>
-            </div>
-            <div class="fm-rb-rows">
-              <div class="fm-rb-row">
-                <div>
-                  <strong>iOS / 平板 / 手表 / 桌面端</strong>
-                  <span>v1.0.0 (42007) · TestFlight 直装</span>
-                </div>
-                <a class="fm-rb-link" href="https://testflight.apple.com/join/d3tFZH45" target="_blank" rel="noopener">安装 ↗</a>
-              </div>
-              <div class="fm-rb-row">
-                <div>
-                  <strong>Android 离线完整版</strong>
-                  <span>v1.0.0+4155 · 199 MB · 内置离线模型</span>
-                </div>
-                <a class="fm-rb-link fm-rb-link--accent" href="https://ghfast.top/https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4155/app-release.apk" target="_blank" rel="noopener">下载 ↓</a>
-              </div>
-              <div class="fm-rb-row">
-                <div>
-                  <strong>Wear OS 手表端 &amp; 原生表盘</strong>
-                  <span>v1.2.0 · 主程序 3.2 MB + 表盘 1.0 MB</span>
-                </div>
-                <button type="button" class="fm-rb-link" data-open-modal="download-modal">查看全部</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- Minimal 3D interaction bar (drag cue + light/dark cover toggle + reset view) -->
+    <div id="hud-3d" class="hud-3d" aria-label="3D 视角控制">
+      <span class="hud-3d__hint">↻ 360° 拖拽旋转</span>
+      <button type="button" id="btn-theme-toggle" class="hud-3d__btn" aria-pressed="false">切换暗色机身</button>
+      <button type="button" id="btn-reset-3d" class="hud-3d__btn">复位视角</button>
     </div>
 
     <!-- Subtle opening scroll cue -->
@@ -566,6 +419,6 @@
     </div>
   </dialog>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
