@@ -971,8 +971,8 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     // Responsive LARGE hero placement & scale per chapter (with clean separation on dual-device scenes 4 & 7!)
     if (currentIsPortrait) {
       if (chapter === 1) {
-        stageRoot.position.set(0, -0.78, 0);
-        stageRoot.scale.setScalar(0.88);
+        stageRoot.position.set(0, -1.04, 0);
+        stageRoot.scale.setScalar(0.76);
       } else if (chapter === 4) {
         stageRoot.position.set(0, 0.80, 0);
         stageRoot.scale.setScalar(0.68);
@@ -991,8 +991,8 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       }
     } else {
       if (chapter === 1) {
-        stageRoot.position.set(0, -0.78, 0);
-        stageRoot.scale.setScalar(0.86);
+        stageRoot.position.set(0, -0.88, 0);
+        stageRoot.scale.setScalar(0.75);
       } else if (chapter === 4 || chapter === 7) {
         stageRoot.position.set(1.48, -0.02, 0);
         stageRoot.scale.setScalar(0.86);

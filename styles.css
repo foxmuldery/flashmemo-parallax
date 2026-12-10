@@ -94,6 +94,114 @@ a {
   transition: none !important;
 }
 
+/* Minimal language switcher (Cover top-right & Header inline) */
+.cover-lang-bar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + clamp(0.85rem, 2.2dvh, 1.6rem));
+  right: calc(env(safe-area-inset-right, 0px) + clamp(1rem, 3.6vw, 3rem));
+  z-index: 380;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.cover-lang-bar.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(20, 22, 25, 0.72);
+  border: 1px solid rgba(243, 239, 230, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lang-switch button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(243, 239, 230, 0.74);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.28rem 0.56rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.lang-switch button[aria-pressed="true"] {
+  background: var(--ink-light);
+  color: var(--ink-dark);
+  font-weight: 600;
+}
+
+.lang-switch--light,
+.corner-header.is-on-light .lang-switch {
+  background: rgba(244, 240, 232, 0.84);
+  border-color: rgba(28, 30, 33, 0.2);
+}
+
+.lang-switch--light button,
+.corner-header.is-on-light .lang-switch button {
+  color: rgba(28, 30, 33, 0.68);
+}
+
+.lang-switch--light button[aria-pressed="true"],
+.corner-header.is-on-light .lang-switch button[aria-pressed="true"] {
+  background: var(--ink-dark);
+  color: var(--ink-light);
+}
+
+/* Cover Quick-Download Bar (sits cleanly under cover subtitle, above 3D deck) */
+.cover-cta-bar {
+  position: fixed;
+  left: 50%;
+  top: clamp(13.6rem, 27.5dvh, 19rem);
+  transform: translateX(-50%);
+  z-index: 270;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem 0.75rem;
+  max-width: 92vw;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.cover-cta-bar.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.action-btn--dark-cover {
+  background: var(--ink-dark);
+  color: var(--ink-light);
+  border: 1px solid var(--ink-dark);
+}
+
+.cover-more-link {
+  appearance: none;
+  border: none;
+  background: rgba(244, 240, 232, 0.72);
+  color: var(--ink-dark);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.not-italic { font-style: normal; }
+
 /* Minimal corner chrome, hidden at p = 0 */
 .corner-header {
   position: fixed;
@@ -307,7 +415,7 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding-top: clamp(5%, 7.5dvh, 10%);
+  padding-top: clamp(3.6%, 5.2dvh, 7.2%);
   text-align: center;
   pointer-events: none;
 }
@@ -325,7 +433,7 @@ a {
 
 .cover-title {
   font-family: var(--font-sans);
-  font-size: clamp(2.8rem, min(8.2vw, 12.8dvh), 7.2rem);
+  font-size: clamp(2.8rem, min(7.6vw, 11.8dvh), 6.8rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   padding-left: 0.16em;
@@ -845,9 +953,34 @@ a {
   .header-actions .action-btn { min-height: 38px; padding: 0.45rem 0.75rem; font-size: 0.78rem; }
 
   .cover-title-plane {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 5dvh);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8.6dvh);
     padding-left: 1rem;
     padding-right: 1rem;
+  }
+
+  .cover-lang-bar {
+    top: calc(env(safe-area-inset-top, 0px) + 0.55rem);
+    right: calc(env(safe-area-inset-right, 0px) + 0.75rem);
+  }
+
+  .header-actions .lang-switch {
+    display: none;
+  }
+
+  .cover-cta-bar {
+    top: calc(env(safe-area-inset-top, 0px) + 27.2dvh);
+    gap: 0.4rem 0.5rem;
+  }
+
+  .cover-cta-bar .action-btn {
+    min-height: 36px;
+    padding: 0.42rem 0.78rem;
+    font-size: 0.76rem;
+  }
+
+  .cover-more-link {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.68rem;
   }
 
   .cover-eyebrow { font-size: 0.62rem; letter-spacing: 0.06em; }

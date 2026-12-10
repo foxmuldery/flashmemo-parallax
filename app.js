@@ -1,14 +1,18 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=10';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=11';
+import { I18N } from './assets/js/i18n.js?v=11';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
 const forcedP = params.has("p") ? parseFloat(params.get("p")) : null;
+const forcedLang = params.get("lang");
 const forceReduced =
   params.get("reducedMotion") === "1" ||
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
 
 const loader = document.getElementById("stage-loader");
+const coverLangBar = document.getElementById("cover-lang-bar");
+const coverCtaBar = document.getElementById("cover-cta-bar");
 const cornerHeader = document.getElementById("corner-header");
 const brandHomeBtn = document.getElementById("brand-home-btn");
 const stageFrame = document.getElementById("stage-frame");
@@ -20,6 +24,15 @@ const canvas3d = document.getElementById("stage-3d-canvas");
 const hud3d = document.getElementById("hud-3d");
 const btnThemeToggle = document.getElementById("btn-theme-toggle");
 const btnReset3d = document.getElementById("btn-reset-3d");
+
+const coverEyebrow = document.getElementById("cover-eyebrow");
+const heroAndroidBtn = document.getElementById("hero-android-btn");
+const dlAndroidBadge = document.getElementById("dl-android-badge");
+const dlShaCode = document.getElementById("dl-sha-code");
+const copyShaBtn = document.getElementById("copy-sha-btn");
+const dlAndroidMirror = document.getElementById("dl-android-mirror");
+const dlAndroidDirect = document.getElementById("dl-android-direct");
+const dlAndroidLite = document.getElementById("dl-android-lite");
 
 const TOTAL_SCENES = 7;
 const scenes = {};
@@ -39,7 +52,6 @@ for (let i = 1; i <= TOTAL_SCENES - 1; i++) {
   wipes[i] = document.getElementById(`wipe-${i}`);
 }
 
-// 6 architectural wipe transitions across 7 chapters
 const T1 = { start: 0.105, end: 0.145, dir: "rtl" };
 const T2 = { start: 0.250, end: 0.290, dir: "ltr" };
 const T3 = { start: 0.395, end: 0.435, dir: "rtl" };
@@ -58,6 +70,230 @@ const CHAPTER_TARGETS = {
   7: 0.955,
 };
 
+// Live release metadata (synced automatically from /flashmemo/version.json with static fallback)
+const releaseState = {
+  iosVersion: "1.0.0",
+  iosBuild: 42007,
+  androidVersion: "1.0.0",
+  androidBuild: 4157,
+  androidSizeLabel: "199 MB",
+  liteSizeLabel: "46.1 MB",
+  sha256: "a16f419da967586681d6bd1338d99ff028a9886756373a2c160958cb5175ccf5",
+  mirrorUrl: "https://ghfast.top/https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-release.apk",
+  directUrl: "https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-release.apk",
+  liteMirrorUrl: "https://ghfast.top/https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-ota-lite.apk",
+};
+
+// =========================================================================
+// Trilingual i18n Engine (简 / 繁 / EN)
+// =========================================================================
+function detectInitialLang() {
+  if (forcedLang && I18N[forcedLang]) return forcedLang;
+  try {
+    const saved = localStorage.getItem("flashmemo_lang");
+    if (saved && I18N[saved]) return saved;
+  } catch {}
+  const nav = (navigator.language || "zh-CN").toLowerCase();
+  if (nav.startsWith("zh-tw") || nav.startsWith("zh-hk") || nav.startsWith("zh-mo") || nav.includes("hant")) {
+    return "zh-TW";
+  }
+  if (nav.startsWith("zh")) return "zh-CN";
+  return "en";
+}
+
+let currentLang = detectInitialLang();
+let isCoverDark = false;
+
+function renderDynamicReleaseCopy() {
+  const dict = I18N[currentLang] || I18N["zh-CN"];
+  if (coverEyebrow) {
+    coverEyebrow.textContent = `FLASH MEMO · iOS v${releaseState.iosVersion} (${releaseState.iosBuild}) · Android v${releaseState.androidVersion} (${releaseState.androidBuild})`;
+  }
+  if (heroAndroidBtn) {
+    heroAndroidBtn.textContent = dict.heroAndroidBtn.replace("{size}", releaseState.androidSizeLabel);
+    heroAndroidBtn.href = releaseState.mirrorUrl;
+  }
+  if (dlAndroidBadge) {
+    dlAndroidBadge.textContent = `v${releaseState.androidVersion}+${releaseState.androidBuild} · ${releaseState.androidSizeLabel}`;
+  }
+  if (dlShaCode) {
+    dlShaCode.textContent = `SHA-256: ${releaseState.sha256.slice(0, 8)}…${releaseState.sha256.slice(-6)}`;
+  }
+  if (copyShaBtn) {
+    copyShaBtn.setAttribute("data-sha", releaseState.sha256);
+    copyShaBtn.textContent = dict.dlCopySha;
+  }
+  if (dlAndroidMirror) dlAndroidMirror.href = releaseState.mirrorUrl;
+  if (dlAndroidDirect) dlAndroidDirect.href = releaseState.directUrl;
+  if (dlAndroidLite) {
+    dlAndroidLite.textContent = dict.dlLiteBtn.replace("{size}", releaseState.liteSizeLabel);
+    if (releaseState.liteMirrorUrl) dlAndroidLite.href = releaseState.liteMirrorUrl;
+  }
+}
+
+function applyLanguage(lang) {
+  if (!I18N[lang]) return;
+  currentLang = lang;
+  const dict = I18N[lang];
+  document.documentElement.lang = dict.htmlLang;
+  document.title = dict.pageTitle;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.setAttribute("content", dict.pageDesc);
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (key && dict[key] !== undefined) el.textContent = dict[key];
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (key && dict[key] !== undefined) el.setAttribute("placeholder", dict[key]);
+  });
+  document.querySelectorAll(".lang-switch button[data-lang]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang") === lang));
+  });
+  if (btnThemeToggle) {
+    btnThemeToggle.textContent = isCoverDark ? dict.hudLightShell : dict.hudDarkShell;
+  }
+
+  renderDynamicReleaseCopy();
+
+  try {
+    localStorage.setItem("flashmemo_lang", lang);
+  } catch {}
+}
+
+document.querySelectorAll(".lang-switch button[data-lang]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyLanguage(btn.getAttribute("data-lang"));
+  });
+});
+
+// =========================================================================
+// Strict Host-Validated Release Manifest Sync (/flashmemo/version.json)
+// =========================================================================
+const TRUSTED_RELEASE_HOSTS = new Set(["github.com", "ghfast.top", "apps.foxlaoy.com"]);
+const TRUSTED_DIRECT_HOSTS = new Set(["github.com", "apps.foxlaoy.com"]);
+const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
+const BUILD_STR_RE = /^[1-9]\d{0,8}$/;
+
+function parseTrustedReleaseUrls(rawUrl) {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  let parsed;
+  try { parsed = new URL(trimmed); } catch { return null; }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase();
+  if (!TRUSTED_RELEASE_HOSTS.has(host) || !parsed.pathname || parsed.pathname === "/") return null;
+
+  if (host === "ghfast.top") {
+    const innerCandidate = parsed.pathname.replace(/^\/+/, "") + parsed.search + parsed.hash;
+    let innerParsed;
+    try { innerParsed = new URL(innerCandidate); } catch { return null; }
+    if (
+      innerParsed.protocol !== "https:" ||
+      innerParsed.username ||
+      innerParsed.password ||
+      !TRUSTED_DIRECT_HOSTS.has(innerParsed.hostname.toLowerCase()) ||
+      !innerParsed.pathname ||
+      innerParsed.pathname === "/"
+    ) return null;
+    return { directUrl: innerParsed.href, mirrorUrl: parsed.href };
+  }
+  if (host === "github.com") {
+    return { directUrl: parsed.href, mirrorUrl: `https://ghfast.top/${parsed.href}` };
+  }
+  return { directUrl: parsed.href, mirrorUrl: parsed.href };
+}
+
+function formatSizeMb(bytes) {
+  const mb = bytes / (1024 * 1024);
+  return mb >= 100 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
+}
+
+function validateReleaseManifest(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const rawUrl =
+    typeof data.apkUrl === "string" && data.apkUrl.trim()
+      ? data.apkUrl.trim()
+      : typeof data.downloadUrl === "string" && data.downloadUrl.trim()
+        ? data.downloadUrl.trim()
+        : "";
+  const urls = parseTrustedReleaseUrls(rawUrl);
+  if (!urls) return null;
+
+  if (typeof data.version !== "string") return null;
+  const version = data.version.trim();
+  if (!version || version.length > 32 || !SEMVER_RE.test(version)) return null;
+
+  let buildNumber = null;
+  if (typeof data.buildNumber === "number" && Number.isSafeInteger(data.buildNumber) && data.buildNumber > 0 && data.buildNumber <= 999999999) {
+    buildNumber = data.buildNumber;
+  } else if (typeof data.buildNumber === "string" && BUILD_STR_RE.test(data.buildNumber.trim())) {
+    buildNumber = Number(data.buildNumber.trim());
+  }
+  if (buildNumber === null) return null;
+
+  if (typeof data.sha256 !== "string") return null;
+  const sha256 = data.sha256.trim().toLowerCase();
+  if (!SHA256_HEX_RE.test(sha256)) return null;
+
+  if (typeof data.size !== "number" || !Number.isSafeInteger(data.size) || data.size <= 0) return null;
+
+  const rawLiteUrl =
+    typeof data.liteApkUrl === "string" && data.liteApkUrl.trim()
+      ? data.liteApkUrl.trim()
+      : typeof data.liteDownloadUrl === "string" && data.liteDownloadUrl.trim()
+        ? data.liteDownloadUrl.trim()
+        : "";
+  const liteUrls = rawLiteUrl ? parseTrustedReleaseUrls(rawLiteUrl) : null;
+  const liteSizeLabel =
+    typeof data.liteSize === "number" && Number.isSafeInteger(data.liteSize) && data.liteSize > 0
+      ? formatSizeMb(data.liteSize)
+      : null;
+
+  return {
+    version,
+    buildNumber,
+    sha256,
+    sizeLabel: formatSizeMb(data.size),
+    directUrl: urls.directUrl,
+    mirrorUrl: urls.mirrorUrl,
+    liteMirrorUrl: liteUrls ? liteUrls.mirrorUrl : null,
+    liteSizeLabel,
+  };
+}
+
+async function syncLatestReleaseFromManifest() {
+  if (isScreenshot) return;
+  const endpoints = ["/flashmemo/version.json", "https://apps.foxlaoy.com/flashmemo/version.json"];
+  for (const url of endpoints) {
+    try {
+      const resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      const v = validateReleaseManifest(data);
+      if (!v) continue;
+      releaseState.androidVersion = v.version;
+      releaseState.androidBuild = v.buildNumber;
+      releaseState.androidSizeLabel = v.sizeLabel;
+      releaseState.sha256 = v.sha256;
+      releaseState.mirrorUrl = v.mirrorUrl;
+      releaseState.directUrl = v.directUrl;
+      if (v.liteMirrorUrl) releaseState.liteMirrorUrl = v.liteMirrorUrl;
+      if (v.liteSizeLabel) releaseState.liteSizeLabel = v.liteSizeLabel;
+      renderDynamicReleaseCopy();
+      return;
+    } catch {
+      // Try next endpoint or keep verified static fallback
+    }
+  }
+}
+
+// =========================================================================
+// Stage Layout & 3D Engine Wiring
+// =========================================================================
 const layout = {
   vpW: window.innerWidth,
   vpH: window.innerHeight,
@@ -104,7 +340,6 @@ let smoothPX = 0;
 let smoothPY = 0;
 let lastWarmedChapter = 0;
 let lastThemeColor = "#e6e1d8";
-let isCoverDark = false;
 let lastFrameTs = performance.now();
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -187,6 +422,13 @@ function render(p, dtSec = 0.016) {
   }
 
   const showChrome = p > 0.035;
+  if (coverLangBar) coverLangBar.classList.toggle("is-hidden", showChrome);
+  if (coverCtaBar) {
+    const ctaOp = 1 - invLerp(0.028, 0.072, p);
+    coverCtaBar.style.opacity = ctaOp.toFixed(3);
+    coverCtaBar.classList.toggle("is-hidden", ctaOp <= 0.02);
+  }
+
   if (showChrome) {
     cornerHeader.classList.add("is-visible");
     cornerHeader.removeAttribute("inert");
@@ -293,7 +535,6 @@ function render(p, dtSec = 0.016) {
     }
   }
 
-  // Compute smooth chapter opacity for the active 3D hero (fades cleanly behind architectural column wipes)
   let op3d = 1;
   let k3d = 0.5;
   if (activeChapter === 1) {
@@ -389,7 +630,8 @@ if (btnThemeToggle && engine3d) {
     isCoverDark = !isCoverDark;
     engine3d.setCoverTheme(isCoverDark);
     btnThemeToggle.setAttribute("aria-pressed", String(isCoverDark));
-    btnThemeToggle.textContent = isCoverDark ? "切换浅色机身" : "切换暗色机身";
+    const dict = I18N[currentLang] || I18N["zh-CN"];
+    btnThemeToggle.textContent = isCoverDark ? dict.hudLightShell : dict.hudDarkShell;
   });
 }
 
@@ -420,21 +662,24 @@ document.querySelectorAll("dialog.studio-dialog").forEach((dialog) => {
 });
 
 // SHA-256 copy
-const copyShaBtn = document.getElementById("copy-sha-btn");
 if (copyShaBtn) {
   copyShaBtn.addEventListener("click", async () => {
+    const dict = I18N[currentLang] || I18N["zh-CN"];
     const sha = copyShaBtn.getAttribute("data-sha") || "";
     try {
       await navigator.clipboard.writeText(sha);
-      copyShaBtn.textContent = "已复制 SHA-256";
+      copyShaBtn.textContent = dict.dlCopiedSha;
     } catch {
       copyShaBtn.textContent = sha.slice(0, 16) + "…";
     }
-    setTimeout(() => { copyShaBtn.textContent = "复制校验码"; }, 2200);
+    setTimeout(() => {
+      const curDict = I18N[currentLang] || I18N["zh-CN"];
+      copyShaBtn.textContent = curDict.dlCopySha;
+    }, 2200);
   });
 }
 
-// Anonymous feedback mailbox
+// Anonymous feedback mailbox (compatible with /api/feedback on apps.foxlaoy.com/flashmemo/)
 const fbForm = document.getElementById("feedback-form");
 const fbMsg = document.getElementById("fb-message");
 const msgCount = document.getElementById("msg-count");
@@ -450,6 +695,7 @@ if (fbMsg && msgCount) {
 if (fbForm) {
   fbForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const dict = I18N[currentLang] || I18N["zh-CN"];
     const fd = new FormData(fbForm);
     const payload = {
       app: "留声闪记",
@@ -462,7 +708,7 @@ if (fbForm) {
     if (!payload.message) return;
 
     fbSubmit.disabled = true;
-    formStatus.textContent = "正在投递至开发者信箱…";
+    formStatus.textContent = dict.fbSending;
     try {
       const resp = await fetch("/api/feedback", {
         method: "POST",
@@ -470,13 +716,17 @@ if (fbForm) {
         body: JSON.stringify(payload),
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      formStatus.textContent = "已送达开发者信箱，感谢你的反馈！";
+      formStatus.textContent = dict.fbSent;
       fbForm.reset();
       if (msgCount) msgCount.textContent = "0 / 1500";
     } catch {
-      const subject = encodeURIComponent(`[留声闪记反馈][${payload.type}][${payload.platform}]`);
-      const body = encodeURIComponent(`${payload.message}\n\n联系方式：${payload.contact || "匿名"}`);
-      formStatus.innerHTML = `当前静态预览页未挂载后台信箱接口，请点此 <a href="mailto:foxmuldery@hotmail.com?subject=${subject}&body=${body}" style="color:#d99b43;text-decoration:underline;">用邮件发送</a> 或前往 <a href="https://t.me/foxlaoytool" target="_blank" rel="noopener" style="color:#d99b43;text-decoration:underline;">Telegram @foxlaoytool</a> 留言。`;
+      const subject = encodeURIComponent(`[FLASH MEMO Feedback][${payload.type}][${payload.platform}]`);
+      const body = encodeURIComponent(`${payload.message}\n\nContact: ${payload.contact || "Anonymous"}`);
+      const fallbackText =
+        currentLang === "en"
+          ? `Static preview does not host /api/feedback. Please <a href="mailto:foxmuldery@hotmail.com?subject=${subject}&body=${body}" style="color:#d99b43;text-decoration:underline;">send via Email</a> or <a href="https://t.me/foxlaoytool" target="_blank" rel="noopener" style="color:#d99b43;text-decoration:underline;">Telegram @foxlaoytool</a>.`
+          : `当前静态预览未挂载后台信箱接口，请点此 <a href="mailto:foxmuldery@hotmail.com?subject=${subject}&body=${body}" style="color:#d99b43;text-decoration:underline;">用邮件发送</a> 或前往 <a href="https://t.me/foxlaoytool" target="_blank" rel="noopener" style="color:#d99b43;text-decoration:underline;">Telegram @foxlaoytool</a> 留言。`;
+      formStatus.innerHTML = fallbackText;
     } finally {
       fbSubmit.disabled = false;
     }
@@ -506,7 +756,6 @@ function tick(now) {
     if (forceReduced) {
       currentP = targetP;
     } else {
-      // Heavy slow-cinema frame-rate-independent exponential damping + low velocity ceiling
       const dampRate = isCoarsePointer ? 2.0 : 1.35;
       const alpha = 1 - Math.exp(-dampRate * dt);
       let step = (targetP - currentP) * alpha;
@@ -524,7 +773,10 @@ function tick(now) {
 }
 
 async function init() {
+  applyLanguage(currentLang);
   measureLayout();
+  syncLatestReleaseFromManifest();
+
   if (isScreenshot) {
     document.documentElement.classList.add("is-screenshot");
     loader.classList.add("is-hidden-instant");
