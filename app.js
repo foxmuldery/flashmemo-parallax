@@ -1,4 +1,4 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=9';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=10';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -506,17 +506,16 @@ function tick(now) {
     if (forceReduced) {
       currentP = targetP;
     } else {
-      // Frame-rate-independent exponential damping (identical silky pacing on 60Hz, 120Hz ProMotion & 240Hz!)
-      // Plus velocity cap so fast trackpad flicks never whip past a chapter's 3D animation!
-      const dampRate = isCoarsePointer ? 4.2 : 2.8;
+      // Heavy slow-cinema frame-rate-independent exponential damping + low velocity ceiling
+      const dampRate = isCoarsePointer ? 2.0 : 1.35;
       const alpha = 1 - Math.exp(-dampRate * dt);
       let step = (targetP - currentP) * alpha;
-      const maxSpeed = isDotJumping ? 0.55 : (isCoarsePointer ? 0.14 : 0.088);
+      const maxSpeed = isDotJumping ? 0.34 : (isCoarsePointer ? 0.068 : 0.042);
       const maxStep = maxSpeed * dt;
       if (Math.abs(step) > maxStep) step = Math.sign(step) * maxStep;
       currentP += step;
     }
-    const pAlpha = 1 - Math.exp(-3.0 * dt);
+    const pAlpha = 1 - Math.exp(-1.6 * dt);
     smoothPX += (pointerX - smoothPX) * pAlpha;
     smoothPY += (pointerY - smoothPY) * pAlpha;
     render(currentP, dt);

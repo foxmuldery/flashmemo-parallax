@@ -829,6 +829,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
 
   // Optional tap-to-replay override for Chapter 3 Big Bang (otherwise 100% scroll-driven!)
   let ch3TapCycleTime = -1;
+  let smoothCh3U = 0;
   let lastNotifiedDragged = false;
 
   function notifyDragged(isOffset) {
@@ -955,6 +956,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       targetYaw = 0;
       targetPitch = 0;
       ch3TapCycleTime = -1;
+      smoothCh3U = clamp01(localK);
       notifyDragged(false);
     }
     currentOpacity = opacity;
@@ -1006,14 +1008,14 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       }
     }
 
-    const dAlpha = 1 - Math.exp(-4.5 * lastDt);
+    const dAlpha = 1 - Math.exp(-2.4 * lastDt);
     dragYaw += (targetYaw - dragYaw) * dAlpha;
     dragPitch += (targetPitch - dragPitch) * dAlpha;
 
-    const baseScrollYaw = isReduced ? 0 : (localK - 0.5) * 0.22;
-    const idleFloatY = isReduced ? 0 : Math.sin(timeSec * 0.55) * 0.025;
-    const hoverYaw = isReduced || currentIsPortrait ? 0 : pointerX * 0.08;
-    const hoverPitch = isReduced || currentIsPortrait ? 0 : pointerY * 0.045;
+    const baseScrollYaw = isReduced ? 0 : (localK - 0.5) * 0.16;
+    const idleFloatY = isReduced ? 0 : Math.sin(timeSec * 0.28) * 0.02;
+    const hoverYaw = isReduced || currentIsPortrait ? 0 : pointerX * 0.06;
+    const hoverPitch = isReduced || currentIsPortrait ? 0 : pointerY * 0.035;
 
     const defaultAngleY = chapter === 1 ? -0.10 : (chapter === 4 || chapter === 7 ? -0.08 : -0.18);
     const defaultAngleX = chapter === 1 ? 0.04 : 0.035;
@@ -1026,64 +1028,68 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     // 100% SCROLL-DRIVEN AUTOMATIC 3D ANIMATIONS ACROSS ALL 7 CHAPTERS
     // =========================================================================
 
-    // Chapter 1 (Cover): Serene ~3.6s breathing vermilion recording ripple
+    // Chapter 1 (Cover): Ultra-calm ~7s breathing vermilion recording ripple
     if (chapter === 1 && !isReduced) {
-      const wave = (timeSec * 0.26 + localK * 0.6) % 1;
-      ch1Pulse.scale.setScalar(0.9 + wave * 1.75);
-      ch1Pulse.material.opacity = (1 - wave) * 0.44;
+      const wave = (timeSec * 0.14 + localK * 0.35) % 1;
+      ch1Pulse.scale.setScalar(0.9 + wave * 1.7);
+      ch1Pulse.material.opacity = (1 - wave) * 0.42;
     } else {
       ch1Pulse.material.opacity = 0;
     }
 
-    // Chapter 2 (Core Capture): Slow, poised thermal paper ribbon feed + calm tone dial rotation
-    const feedProgress = isReduced ? 0.55 : smoothstep(0.10, 0.88, localK);
-    paperSlip.position.y = 1.90 + feedProgress * 0.66 + (isReduced ? 0 : Math.sin(timeSec * 0.55) * 0.012);
-    paperSlip.rotation.x = -0.08 - feedProgress * 0.16;
-    ch2Knob.rotation.z = -localK * Math.PI * 0.75 - dragYaw * 1.1;
+    // Chapter 2 (Core Capture): Slow, weighty thermal paper ribbon feed + calm tone dial rotation
+    const feedProgress = isReduced ? 0.55 : smoothstep(0.10, 0.90, localK);
+    paperSlip.position.y = 1.90 + feedProgress * 0.66 + (isReduced ? 0 : Math.sin(timeSec * 0.30) * 0.01);
+    paperSlip.rotation.x = -0.08 - feedProgress * 0.15;
+    ch2Knob.rotation.z = -localK * Math.PI * 0.55 - dragYaw * 0.9;
     if (chapter === 2 && !isReduced) {
-      const wave = (timeSec * 0.34) % 1;
-      ch2Pulse.scale.setScalar(0.9 + wave * 1.5);
-      ch2Pulse.material.opacity = (1 - wave) * 0.50 * Math.min(1, 0.25 + feedProgress);
+      const wave = (timeSec * 0.18) % 1;
+      ch2Pulse.scale.setScalar(0.9 + wave * 1.45);
+      ch2Pulse.material.opacity = (1 - wave) * 0.48 * Math.min(1, 0.25 + feedProgress);
     } else {
       ch2Pulse.material.opacity = 0;
     }
 
-    // Chapter 3 (Big Bang): Unhurried, poetic 5-phase explosion -> zero-G hang -> magnetic reassembly!
+    // Chapter 3 (Big Bang): Extra-smooth slow-motion 5-phase explosion -> zero-G hang -> magnetic reassembly!
+    // Dedicated secondary damper (smoothCh3U) guarantees keycaps glide like underwater slow-motion even on fast flicks!
     {
-      const cycleU = ch3TapCycleTime >= 0
-        ? clamp01(ch3TapCycleTime / 4.2)
-        : (isReduced ? 0.52 : clamp01(localK));
+      const rawU = ch3TapCycleTime >= 0
+        ? clamp01(ch3TapCycleTime / 8.0)
+        : (isReduced ? 0.54 : clamp01(localK));
+      const kAlpha = isReduced ? 1 : (1 - Math.exp(-2.2 * lastDt));
+      smoothCh3U += (rawU - smoothCh3U) * kAlpha;
+      const cycleU = smoothCh3U;
 
-      const U_CHARGE = 0.12;
-      const U_BLAST_END = 0.38;
-      const U_HANG_END = 0.72;
-      const U_GATHER_END = 0.93;
+      const U_CHARGE = 0.10;
+      const U_BLAST_END = 0.42;
+      const U_HANG_END = 0.76;
+      const U_GATHER_END = 0.95;
 
       if (cycleU < U_CHARGE) {
         const u = cycleU / U_CHARGE;
-        ch3Device.position.z = -0.14 * u;
-        ch3Device.scale.setScalar(1 - 0.03 * u);
+        ch3Device.position.z = -0.12 * u;
+        ch3Device.scale.setScalar(1 - 0.025 * u);
       } else if (cycleU < U_BLAST_END) {
         const u = (cycleU - U_CHARGE) / (U_BLAST_END - U_CHARGE);
-        ch3Device.position.z = -0.20 * (1 - u);
-        ch3Device.scale.setScalar(1 + 0.022 * Math.sin(u * Math.PI));
+        ch3Device.position.z = -0.18 * (1 - u);
+        ch3Device.scale.setScalar(1 + 0.018 * Math.sin(u * Math.PI));
       } else if (cycleU >= U_GATHER_END) {
         const u = (cycleU - U_GATHER_END) / (1 - U_GATHER_END);
         const rebound = Math.sin(u * Math.PI) * (1 - u);
-        ch3Device.position.z = 0.07 * rebound;
-        ch3Device.scale.setScalar(1 + 0.028 * rebound);
+        ch3Device.position.z = 0.06 * rebound;
+        ch3Device.scale.setScalar(1 + 0.022 * rebound);
       } else {
         ch3Device.position.z = 0;
         ch3Device.scale.setScalar(1);
       }
 
-      if (cycleU >= U_CHARGE && cycleU < 0.44) {
-        const u = (cycleU - U_CHARGE) / (0.44 - U_CHARGE);
-        const e = 1 - Math.pow(1 - u, 3);
-        ch3BlastRing.scale.setScalar(0.3 + e * 5.0);
-        ch3BlastRing.material.opacity = (1 - u) * 0.88;
-        ch3HaloRing.scale.setScalar(0.2 + e * 3.8);
-        ch3HaloRing.material.opacity = (1 - u) * 0.6;
+      if (cycleU >= U_CHARGE && cycleU < 0.50) {
+        const u = (cycleU - U_CHARGE) / (0.50 - U_CHARGE);
+        const e = 1 - Math.pow(1 - u, 2.2);
+        ch3BlastRing.scale.setScalar(0.3 + e * 4.8);
+        ch3BlastRing.material.opacity = (1 - u) * 0.82;
+        ch3HaloRing.scale.setScalar(0.2 + e * 3.6);
+        ch3HaloRing.material.opacity = (1 - u) * 0.55;
       } else {
         ch3BlastRing.material.opacity = 0;
         ch3HaloRing.material.opacity = 0;
@@ -1091,8 +1097,8 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
 
       if (cycleU >= U_GATHER_END) {
         const u = (cycleU - U_GATHER_END) / (1 - U_GATHER_END);
-        ch3LockRing.scale.setScalar(0.4 + u * 2.6);
-        ch3LockRing.material.opacity = (1 - u) * 0.82;
+        ch3LockRing.scale.setScalar(0.4 + u * 2.4);
+        ch3LockRing.material.opacity = (1 - u) * 0.78;
       } else {
         ch3LockRing.material.opacity = 0;
       }
@@ -1113,7 +1119,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
           p.mesh.rotation.set(0, 0, 0);
         } else if (cycleU < U_BLAST_END) {
           const u = (cycleU - U_CHARGE) / (U_BLAST_END - U_CHARGE);
-          const e = 1 - Math.pow(1 - u, 3);
+          const e = 1 - Math.pow(1 - u, 2.2);
           p.mesh.visible = true;
           p.mesh.position.set(lerpV(bx, ex, e), lerpV(by, ey, e), lerpV(bz, ez, e));
           p.mesh.scale.setScalar(lerpV(0.26, 1.04, e));
@@ -1121,23 +1127,22 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
         } else if (cycleU < U_HANG_END) {
           const u = (cycleU - U_BLAST_END) / (U_HANG_END - U_BLAST_END);
           const drift = Math.sin(u * Math.PI);
-          const bob = isReduced ? 0 : Math.sin(timeSec * 1.15 + idx) * 0.04;
+          const bob = isReduced ? 0 : Math.sin(timeSec * 0.55 + idx) * 0.032;
           p.mesh.visible = true;
           p.mesh.position.set(
-            ex + Math.cos(p.angle) * 0.12 * drift,
-            ey + Math.sin(p.angle) * 0.10 * drift + bob,
-            ez + 0.10 * drift
+            ex + Math.cos(p.angle) * 0.10 * drift,
+            ey + Math.sin(p.angle) * 0.08 * drift + bob,
+            ez + 0.08 * drift
           );
-          p.mesh.scale.setScalar(1.03 + 0.03 * drift);
-          p.mesh.rotation.set(p.spin[0] * (1 + u * 0.12), p.spin[1] * (1 + u * 0.12), p.spin[2] * (1 + u * 0.1));
+          p.mesh.scale.setScalar(1.03 + 0.025 * drift);
+          p.mesh.rotation.set(p.spin[0] * (1 + u * 0.10), p.spin[1] * (1 + u * 0.10), p.spin[2] * (1 + u * 0.08));
         } else if (cycleU < U_GATHER_END) {
           const u = (cycleU - U_HANG_END) / (U_GATHER_END - U_HANG_END);
-          const e = u * u * (2.5 * u - 1.5);
-          const c = Math.max(-0.06, Math.min(1, e));
+          const e = u * u * (3 - 2 * u); // ultra-silky smoothstep magnetic gather
           p.mesh.visible = true;
-          p.mesh.position.set(lerpV(ex, bx, c), lerpV(ey, by, c), lerpV(ez, bz, c));
-          p.mesh.scale.setScalar(lerpV(1.03, 0.16, Math.max(0, c)));
-          p.mesh.rotation.set(p.spin[0] * (1 - Math.max(0, c)), p.spin[1] * (1 - Math.max(0, c)), p.spin[2] * (1 - Math.max(0, c)));
+          p.mesh.position.set(lerpV(ex, bx, e), lerpV(ey, by, e), lerpV(ez, bz, e));
+          p.mesh.scale.setScalar(lerpV(1.03, 0.16, e));
+          p.mesh.rotation.set(p.spin[0] * (1 - e), p.spin[1] * (1 - e), p.spin[2] * (1 - e));
         } else {
           p.mesh.visible = false;
         }
@@ -1151,18 +1156,18 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     ch4Collection.position.set(lerpV(1.08, 1.04, s4), lerpV(-0.05, 0.06, s4), lerpV(-0.18, 0.24, s4));
     ch4Collection.rotation.y = lerpV(-0.06, -0.16, s4);
 
-    // Chapter 5 (Watch & Ecosystem): Serene wrist-raise tilt + slow REC & sync pulses
+    // Chapter 5 (Watch & Ecosystem): Extra-calm wrist-raise tilt + slow ~6.5s REC & sync pulses
     const lift = isReduced ? 0 : Math.sin(clamp01(localK) * Math.PI);
-    ch5Round.rotation.x = -lift * 0.14;
-    ch5Sq.rotation.x = -lift * 0.14;
-    ch5Flywheel.rotation.z = localK * Math.PI * 0.85 + dragYaw * 1.1;
+    ch5Round.rotation.x = -lift * 0.12;
+    ch5Sq.rotation.x = -lift * 0.12;
+    ch5Flywheel.rotation.z = localK * Math.PI * 0.55 + dragYaw * 0.9;
     if (chapter === 5 && !isReduced) {
-      const recW = (timeSec * 0.28 + localK * 0.4) % 1;
-      ch5RecPulse.scale.setScalar(0.9 + recW * 1.75);
-      ch5RecPulse.material.opacity = (1 - recW) * 0.62;
-      const syncW = (timeSec * 0.28 + localK * 0.4 + 0.5) % 1;
-      ch5SyncPulse.scale.setScalar(0.9 + syncW * 1.55);
-      ch5SyncPulse.material.opacity = (1 - syncW) * 0.52;
+      const recW = (timeSec * 0.15 + localK * 0.25) % 1;
+      ch5RecPulse.scale.setScalar(0.9 + recW * 1.7);
+      ch5RecPulse.material.opacity = (1 - recW) * 0.56;
+      const syncW = (timeSec * 0.15 + localK * 0.25 + 0.5) % 1;
+      ch5SyncPulse.scale.setScalar(0.9 + syncW * 1.5);
+      ch5SyncPulse.material.opacity = (1 - syncW) * 0.48;
     } else {
       ch5RecPulse.material.opacity = 0;
       ch5SyncPulse.material.opacity = 0;
@@ -1189,7 +1194,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     timeSec += dtSec;
     if (ch3TapCycleTime >= 0) {
       ch3TapCycleTime += dtSec;
-      if (ch3TapCycleTime >= 4.2) ch3TapCycleTime = -1;
+      if (ch3TapCycleTime >= 8.0) ch3TapCycleTime = -1;
     }
     if (currentOpacity > 0.01) {
       renderer.render(scene, camera);
