@@ -280,6 +280,41 @@ function createPrivacySpecTexture(paperImg, maxAniso) {
   return tex;
 }
 
+function createLabeledKeycapTexture(baseImg, label, isOrange, maxAniso) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
+    ctx.drawImage(baseImg, 0, 0, 256, 256);
+    if (isOrange) {
+      // Warm vermilion tint overlay for highlighted selected word-keycaps
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(216, 62, 38, 0.74)';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  } else {
+    ctx.fillStyle = isOrange ? '#d83e26' : '#e6e0d4';
+    ctx.beginPath();
+    ctx.roundRect(14, 14, 228, 228, 34);
+    ctx.fill();
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = isOrange ? '#fffaf4' : '#24262b';
+  const fs = label.length >= 3 ? 48 : 62;
+  ctx.font = `700 ${fs}px "Noto Sans SC", sans-serif`;
+  ctx.fillText(label, 128, 134);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 function createContactShadowTex() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -563,34 +598,92 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
   ch2Pulse.position.set(0.45, -1.58, 0.19);
   chapterGroups[2].add(ch2Pulse);
 
-  // --- CHAPTER 3: Big Bang Host + 5 Interactive Exploding 3D Ceramic Keycaps ---
+  // --- CHAPTER 3: Big Bang Host + Complete Blast-Center Explosion -> Hang -> Magnetic Reassembly ---
   const ch3Device = buildDeviceSlab(tex.bigbang, false);
   chapterGroups[3].add(ch3Device);
 
-  function build3DKeycap(mapTex, size = 0.62) {
+  // Blast center aligns directly over the Big Bang token panel on the screen
+  const BLAST_CENTER = [0.0, 0.42, 0.16];
+
+  const ch3BlastRing = buildPulseRing(0xd83e26, 0.22, 0.255);
+  ch3BlastRing.position.set(BLAST_CENTER[0], BLAST_CENTER[1], BLAST_CENTER[2] + 0.06);
+  chapterGroups[3].add(ch3BlastRing);
+
+  const ch3HaloRing = buildPulseRing(0xf0a84b, 0.27, 0.295);
+  ch3HaloRing.position.set(BLAST_CENTER[0], BLAST_CENTER[1], BLAST_CENTER[2] + 0.04);
+  chapterGroups[3].add(ch3HaloRing);
+
+  const ch3LockRing = buildPulseRing(0x43c97d, 0.22, 0.27);
+  ch3LockRing.position.set(BLAST_CENTER[0], BLAST_CENTER[1], BLAST_CENTER[2] + 0.05);
+  chapterGroups[3].add(ch3LockRing);
+
+  const keyOnImg = new Image();
+  keyOnImg.src = 'assets/skeuo/keycap_active.png';
+  const keyOffImg = new Image();
+  keyOffImg.src = 'assets/skeuo/keycap_idle.png';
+
+  function buildWordKeycap(label, isOrange, size) {
     const kg = new THREE.Group();
-    kg.add(new THREE.Mesh(new THREE.BoxGeometry(size, size, 0.2), matDarkMetal));
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(size * 1.02, size * 1.02),
-      new THREE.MeshBasicMaterial({ map: mapTex, transparent: true, toneMapped: false })
-    );
-    face.position.z = 0.104;
+    const baseMat = isOrange ? matVermilion : matDarkMetal;
+    kg.add(new THREE.Mesh(new THREE.BoxGeometry(size, size, 0.18), baseMat));
+    const faceMat = new THREE.MeshBasicMaterial({
+      map: createLabeledKeycapTexture(isOrange ? keyOnImg : keyOffImg, label, isOrange, maxAniso),
+      transparent: true,
+      toneMapped: false,
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.02, size * 1.02), faceMat);
+    face.position.z = 0.095;
     kg.add(face);
+    // Back face too so tumbling 360° in midair looks solid and crisp!
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.94, size * 0.94), baseMat);
+    back.rotation.y = Math.PI;
+    back.position.z = -0.094;
+    kg.add(back);
+    kg.userData = { label, isOrange, faceMat };
     return kg;
   }
 
-  const ch3Keycaps = [
-    { mesh: build3DKeycap(tex.keyOn, 0.66), rest: [1.22, -1.05, 0.56], burst: [1.82, -1.42, 1.18], rot: [-0.12, -0.22, -0.14], bRot: [0.35, -0.55, -0.45] },
-    { mesh: build3DKeycap(tex.keyOff, 0.54), rest: [1.50, -0.32, 0.36], burst: [2.15, 0.12, 0.92], rot: [0.10, -0.18, 0.16], bRot: [-0.30, -0.40, 0.52] },
-    { mesh: build3DKeycap(tex.keyOn, 0.50), rest: [-1.26, 0.92, 0.44], burst: [-1.86, 1.38, 1.08], rot: [0.14, 0.24, -0.12], bRot: [0.42, 0.52, -0.38] },
-    { mesh: build3DKeycap(tex.keyOff, 0.48), rest: [-1.32, -0.78, 0.34], burst: [-1.92, -1.24, 0.98], rot: [-0.12, 0.20, 0.18], bRot: [-0.36, 0.46, 0.44] },
-    { mesh: build3DKeycap(tex.keyOn, 0.44), rest: [1.18, 1.16, 0.32], burst: [1.76, 1.62, 0.95], rot: [0.12, -0.20, -0.16], bRot: [-0.28, -0.50, -0.48] },
+  // 12 3D word-blocks: stay inside viewport at full blast & tilt 20°-35° so every word reads clearly in mid-air!
+  const CH3_WORDS = [
+    { label: '美术馆', orange: true,  size: 0.56, angle: 0.25,  rad: 1.62, zOut: 1.25, spin: [0.32, -0.42, -0.28], ambient: [1.28, -0.95, 0.44] },
+    { label: '设计展', orange: true,  size: 0.54, angle: 0.88,  rad: 1.56, zOut: 1.10, spin: [-0.28, 0.38, 0.34],  ambient: [1.48, -0.22, 0.30] },
+    { label: '相机',   orange: true,  size: 0.50, angle: 1.62,  rad: 1.48, zOut: 1.35, spin: [0.34, 0.35, -0.32],  ambient: [-1.26, 0.92, 0.38] },
+    { label: '周五',   orange: false, size: 0.48, angle: 2.32,  rad: 1.68, zOut: 1.05, spin: [-0.30, -0.40, 0.28], ambient: null },
+    { label: '下午',   orange: false, size: 0.46, angle: 2.95,  rad: 1.58, zOut: 1.22, spin: [0.36, -0.32, 0.30],  ambient: null },
+    { label: '三点',   orange: false, size: 0.48, angle: 3.55,  rad: 1.66, zOut: 1.15, spin: [-0.32, 0.42, -0.26], ambient: null },
+    { label: '现代',   orange: true,  size: 0.52, angle: 4.18,  rad: 1.54, zOut: 1.40, spin: [0.28, 0.36, 0.35],   ambient: null },
+    { label: '工业',   orange: true,  size: 0.50, angle: 4.82,  rad: 1.58, zOut: 1.20, spin: [-0.36, -0.28, 0.32], ambient: null },
+    { label: '胶片',   orange: false, size: 0.46, angle: 5.42,  rad: 1.70, zOut: 1.08, spin: [0.26, -0.38, -0.34], ambient: null },
+    { label: '电池',   orange: false, size: 0.44, angle: 5.98,  rad: 1.48, zOut: 1.30, spin: [-0.30, 0.34, 0.36],  ambient: null },
+    { label: '#标签',  orange: true,  size: 0.48, angle: 1.26,  rad: 1.24, zOut: 1.58, spin: [0.28, -0.30, 0.26],  ambient: null },
+    { label: '灵感',   orange: false, size: 0.45, angle: 4.48,  rad: 1.28, zOut: 1.52, spin: [-0.26, 0.34, -0.28], ambient: null },
   ];
-  ch3Keycaps.forEach((k) => {
-    k.mesh.position.set(...k.rest);
-    k.mesh.rotation.set(...k.rot);
-    chapterGroups[3].add(k.mesh);
+
+  const ch3Parts = CH3_WORDS.map((cfg) => {
+    const mesh = buildWordKeycap(cfg.label, cfg.orange, cfg.size);
+    if (cfg.ambient) {
+      mesh.position.set(...cfg.ambient);
+      mesh.visible = true;
+    } else {
+      mesh.position.set(...BLAST_CENTER);
+      mesh.scale.setScalar(0.01);
+      mesh.visible = false;
+    }
+    chapterGroups[3].add(mesh);
+    return { ...cfg, mesh };
   });
+
+  function refreshKeycapTextures() {
+    ch3Parts.forEach((p) => {
+      const baseImg = p.orange ? keyOnImg : keyOffImg;
+      if (!baseImg.complete || baseImg.naturalWidth === 0) return;
+      p.mesh.userData.faceMat.map.dispose();
+      p.mesh.userData.faceMat.map = createLabeledKeycapTexture(baseImg, p.label, p.orange, maxAniso);
+      p.mesh.userData.faceMat.needsUpdate = true;
+    });
+  }
+  keyOnImg.onload = refreshKeycapTextures;
+  keyOffImg.onload = refreshKeycapTextures;
 
   // --- CHAPTER 4: Wider Side-by-Side 3D Film Workshop + Collection Long-Image (Interactive Front/Back Swap!) ---
   const ch4Workshop = buildDeviceSlab(tex.workshop, false, { width: 1.94, height: 3.88 });
@@ -740,8 +833,7 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
     ch2Feed: false,     // paper ribbon extended toggle
     ch2FeedVal: 0,
     ch2KnobBonus: 0,
-    ch3Burst: false,    // Big Bang keycaps exploded toggle
-    ch3BurstVal: 0,
+    ch3CycleTime: -1,   // -1 = idle; 0..2.65s = full charge -> radial explosion -> zero-G hang -> magnetic reassemble -> lock-in
     ch4Swapped: false,  // Workshop vs Collection Long-Image swap
     ch4SwapVal: 0,
     ch5PulseT: 0,       // Wrist-raise flash record & sync pulse
@@ -756,7 +848,7 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
     switch (chapter) {
       case 1: return '● 模拟按键秒录';
       case 2: return anim.ch2Feed ? '↩ 收回热敏纸带' : '▶ 吐纸录音演示';
-      case 3: return anim.ch3Burst ? '↩ 收拢重组词块' : '✦ 触发大爆炸';
+      case 3: return anim.ch3CycleTime >= 0 ? '✦ 爆裂重组中…' : '✦ 触发大爆炸';
       case 4: return anim.ch4Swapped ? '⇄ 切回胶片工坊' : '⇄ 聚焦合集长图';
       case 5: return '● 模拟抬腕闪录';
       case 6: return anim.ch6Slid ? '↩ 复位安全滑杆' : '⇢ 推满朱红滑杆';
@@ -774,7 +866,8 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
       anim.ch2Feed = !anim.ch2Feed;
       anim.ch2KnobBonus += Math.PI * 0.65;
     } else if (chapter === 3) {
-      anim.ch3Burst = !anim.ch3Burst;
+      // Restart full 2.65s explosion -> hang -> magnetic reassembly cycle!
+      anim.ch3CycleTime = 0.0;
     } else if (chapter === 4) {
       anim.ch4Swapped = !anim.ch4Swapped;
     } else if (chapter === 5) {
@@ -990,22 +1083,146 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
       ch2Pulse.material.opacity = 0;
     }
 
-    // Chapter 3: Big Bang radial 3D ceramic keycap burst!
-    anim.ch3BurstVal += ((anim.ch3Burst ? 1 : 0) - anim.ch3BurstVal) * 0.12;
-    ch3Keycaps.forEach((k, idx) => {
-      const b = anim.ch3BurstVal;
-      const bob = isReduced ? 0 : Math.sin(timeSec * (1.5 + idx * 0.25) + idx) * 0.055;
-      k.mesh.position.set(
-        lerpV(k.rest[0], k.burst[0], b),
-        lerpV(k.rest[1], k.burst[1], b) + bob,
-        lerpV(k.rest[2], k.burst[2], b)
-      );
-      k.mesh.rotation.set(
-        lerpV(k.rot[0], k.bRot[0], b),
-        lerpV(k.rot[1], k.bRot[1], b),
-        lerpV(k.rot[2], k.bRot[2], b)
-      );
-    });
+    // Chapter 3: Full choreographed Big Bang cycle (charge -> blast from center -> zero-G hang -> magnetic reassemble -> lock-in)
+    if (anim.ch3CycleTime >= 0) {
+      const t = anim.ch3CycleTime;
+      const T_CHARGE = 0.14;
+      const T_BLAST_END = 0.62;
+      const T_HANG_END = 1.58;
+      const T_GATHER_END = 2.26;
+      const T_DONE = 2.65;
+
+      // Device recoil & rebound
+      if (t < T_CHARGE) {
+        const u = t / T_CHARGE;
+        ch3Device.position.z = -0.16 * u;
+        ch3Device.scale.setScalar(1 - 0.035 * u);
+      } else if (t < T_BLAST_END) {
+        const u = (t - T_CHARGE) / (T_BLAST_END - T_CHARGE);
+        const kick = Math.sin(u * Math.PI);
+        ch3Device.position.z = -0.22 * (1 - u);
+        ch3Device.scale.setScalar(1 + 0.025 * kick);
+      } else if (t >= T_GATHER_END) {
+        const u = Math.min(1, (t - T_GATHER_END) / (T_DONE - T_GATHER_END));
+        const rebound = Math.sin(u * Math.PI) * (1 - u);
+        ch3Device.position.z = 0.08 * rebound;
+        ch3Device.scale.setScalar(1 + 0.03 * rebound);
+      } else {
+        ch3Device.position.z *= 0.85;
+        ch3Device.scale.setScalar(1);
+      }
+
+      // Shockwave rings at blast instant
+      if (t >= T_CHARGE && t < 0.85) {
+        const u = (t - T_CHARGE) / (0.85 - T_CHARGE);
+        const e = 1 - Math.pow(1 - u, 3);
+        ch3BlastRing.scale.setScalar(0.3 + e * 5.2);
+        ch3BlastRing.material.opacity = (1 - u) * 0.92;
+        ch3HaloRing.scale.setScalar(0.2 + e * 4.0);
+        ch3HaloRing.material.opacity = (1 - u) * 0.65;
+      } else {
+        ch3BlastRing.material.opacity = 0;
+        ch3HaloRing.material.opacity = 0;
+      }
+
+      // Confirmation lock-in ring on reassembly
+      if (t >= T_GATHER_END && t < T_DONE) {
+        const u = (t - T_GATHER_END) / (T_DONE - T_GATHER_END);
+        ch3LockRing.scale.setScalar(0.4 + u * 2.8);
+        ch3LockRing.material.opacity = (1 - u) * 0.85;
+      } else {
+        ch3LockRing.material.opacity = 0;
+      }
+
+      // 12 3D word-keycaps: pull into blast center -> explode radially outward -> float in zero-G -> magnetically snap back!
+      ch3Parts.forEach((p, idx) => {
+        const bx = BLAST_CENTER[0];
+        const by = BLAST_CENTER[1];
+        const bz = BLAST_CENTER[2];
+        const ex = bx + Math.cos(p.angle) * p.rad;
+        const ey = by + Math.sin(p.angle) * p.rad * 0.72;
+        const ez = bz + p.zOut;
+
+        p.mesh.visible = true;
+
+        if (t < T_CHARGE) {
+          // Pull ambient pieces rapidly into blast center to charge
+          const u = t / T_CHARGE;
+          if (p.ambient) {
+            p.mesh.position.set(lerpV(p.ambient[0], bx, u), lerpV(p.ambient[1], by, u), lerpV(p.ambient[2], bz, u));
+            p.mesh.scale.setScalar(lerpV(1, 0.35, u));
+          } else {
+            p.mesh.position.set(bx, by, bz);
+            p.mesh.scale.setScalar(0.05 + u * 0.25);
+          }
+          p.mesh.rotation.set(0, 0, 0);
+        } else if (t < T_BLAST_END) {
+          // Explosive radial burst out from blast center!
+          const u = (t - T_CHARGE) / (T_BLAST_END - T_CHARGE);
+          const e = 1 - Math.pow(1 - u, 3);
+          p.mesh.position.set(lerpV(bx, ex, e), lerpV(by, ey, e), lerpV(bz, ez, e));
+          p.mesh.scale.setScalar(lerpV(0.25, 1.06, e));
+          p.mesh.rotation.set(p.spin[0] * e * 0.65, p.spin[1] * e * 0.65, p.spin[2] * e * 0.55);
+        } else if (t < T_HANG_END) {
+          // Slow-motion zero-G apex drift so user can admire the exploded 3D keycaps
+          const u = (t - T_BLAST_END) / (T_HANG_END - T_BLAST_END);
+          const drift = Math.sin(u * Math.PI);
+          const bob = Math.sin(timeSec * 3.2 + idx) * 0.06;
+          p.mesh.position.set(
+            ex + Math.cos(p.angle) * 0.14 * drift,
+            ey + Math.sin(p.angle) * 0.14 * drift + bob,
+            ez + 0.12 * drift
+          );
+          p.mesh.scale.setScalar(1.04 + 0.04 * drift);
+          p.mesh.rotation.set(
+            p.spin[0] * (0.65 + u * 0.25),
+            p.spin[1] * (0.65 + u * 0.25),
+            p.spin[2] * (0.55 + u * 0.20)
+          );
+        } else if (t < T_GATHER_END) {
+          // Magnetic implosion / reassembly back into blast center!
+          const u = (t - T_HANG_END) / (T_GATHER_END - T_HANG_END);
+          const e = u * u * (2.6 * u - 1.6); // subtle magnetic anticipation + fast snap
+          const c = Math.max(-0.08, Math.min(1, e));
+          p.mesh.position.set(lerpV(ex, bx, c), lerpV(ey, by, c), lerpV(ez, bz, c));
+          p.mesh.scale.setScalar(lerpV(1.04, 0.18, Math.max(0, c)));
+          p.mesh.rotation.set(
+            p.spin[0] * 0.9 * (1 - Math.max(0, c)),
+            p.spin[1] * 0.9 * (1 - Math.max(0, c)),
+            p.spin[2] * 0.75 * (1 - Math.max(0, c))
+          );
+        } else {
+          // Return ambient 3 signature keycaps cleanly to their gentle resting orbit; hide inner pieces
+          const u = Math.min(1, (t - T_GATHER_END) / (T_DONE - T_GATHER_END));
+          const e = 1 - Math.pow(1 - u, 3);
+          if (p.ambient) {
+            p.mesh.position.set(lerpV(bx, p.ambient[0], e), lerpV(by, p.ambient[1], e), lerpV(bz, p.ambient[2], e));
+            p.mesh.scale.setScalar(lerpV(0.2, 1.0, e));
+            p.mesh.rotation.set(0.1 * e, -0.18 * e, (idx % 2 === 0 ? -0.12 : 0.12) * e);
+          } else {
+            p.mesh.visible = false;
+          }
+        }
+      });
+    } else {
+      // Calm resting state on Chapter 3
+      ch3Device.position.z = 0;
+      ch3Device.scale.setScalar(1);
+      ch3BlastRing.material.opacity = 0;
+      ch3HaloRing.material.opacity = 0;
+      ch3LockRing.material.opacity = 0;
+      ch3Parts.forEach((p, idx) => {
+        if (p.ambient) {
+          const bob = isReduced ? 0 : Math.sin(timeSec * (1.6 + idx * 0.25) + idx) * 0.055;
+          p.mesh.visible = true;
+          p.mesh.position.set(p.ambient[0], p.ambient[1] + bob, p.ambient[2]);
+          p.mesh.scale.setScalar(1);
+          p.mesh.rotation.set(0.1, idx === 2 ? 0.2 : -0.2, idx === 1 ? 0.14 : -0.12);
+        } else {
+          p.mesh.visible = false;
+        }
+      });
+    }
 
     // Chapter 4: Silky 3D orbital cross-swap between Workshop & Collection Long-Image
     anim.ch4SwapVal += ((anim.ch4Swapped ? 1 : 0) - anim.ch4SwapVal) * 0.11;
@@ -1055,6 +1272,15 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
 
   function renderFrame(dtSec = 0.016) {
     timeSec += dtSec;
+    if (anim.ch3CycleTime >= 0) {
+      anim.ch3CycleTime += dtSec;
+      if (anim.ch3CycleTime >= 2.65) {
+        anim.ch3CycleTime = -1;
+        if (typeof onActionStateChange === 'function' && currentChapter === 3) {
+          onActionStateChange(3, getChapterActionLabel(3));
+        }
+      }
+    }
     if (currentOpacity > 0.01) {
       renderer.render(scene, camera);
     }
