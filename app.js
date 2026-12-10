@@ -18,35 +18,35 @@
 
   const TOTAL_SCENES = 7;
   const scenes = {};
-  const layers = {};
+  const bgs = {};
+  const prods = {};
+  const prodStages = {};
+  const floats = {};
+  const copies = {};
+
   for (let i = 1; i <= TOTAL_SCENES; i++) {
     scenes[i] = document.getElementById(`scene-${i}`);
-    layers[`s${i}`] = {
-      scene: document.getElementById(`s${i}-scene`),
-      mid: document.getElementById(`s${i}-mid`),
-      near: document.getElementById(`s${i}-near`),
-    };
+    bgs[i] = document.getElementById(`s${i}-scene`);
+    prods[i] = document.getElementById(`prod-${i}`);
+    prodStages[i] = document.getElementById(`s${i}-product`);
+    floats[i] = document.getElementById(`s${i}-float`);
+    if (i >= 2) copies[i] = document.getElementById(`copy-${i}`);
   }
-  layers.s1.title = document.getElementById("cover-title-plane");
+  const coverTitle = document.getElementById("cover-title-plane");
+  const s1Mid = document.getElementById("s1-mid");
 
   const wipes = {};
   for (let i = 1; i <= TOTAL_SCENES - 1; i++) {
     wipes[i] = document.getElementById(`wipe-${i}`);
   }
 
-  const copies = {};
-  for (let i = 2; i <= TOTAL_SCENES; i++) {
-    copies[i] = document.getElementById(`copy-${i}`);
-  }
-
-  // 6 transition windows across 7 chapters
-  const T1 = { start: 0.105, end: 0.145, dir: "rtl" }; // Cover -> 01 Core Capture
-  const T2 = { start: 0.250, end: 0.290, dir: "ltr" }; // 01 -> 02 Big Bang
-  const T3 = { start: 0.395, end: 0.435, dir: "rtl" }; // 02 -> 03 Film Workshop
-  const T4 = { start: 0.540, end: 0.580, dir: "ltr" }; // 03 -> 04 Watch & Ecosystem (light)
-  const T5 = { start: 0.685, end: 0.725, dir: "rtl" }; // 04 -> 05 Privacy
-  const T6 = { start: 0.830, end: 0.870, dir: "ltr" }; // 05 -> 06 Download & Community
-
+  // 6 architectural wipe transitions across 7 chapters
+  const T1 = { start: 0.105, end: 0.145, dir: "rtl" };
+  const T2 = { start: 0.250, end: 0.290, dir: "ltr" };
+  const T3 = { start: 0.395, end: 0.435, dir: "rtl" };
+  const T4 = { start: 0.540, end: 0.580, dir: "ltr" };
+  const T5 = { start: 0.685, end: 0.725, dir: "rtl" };
+  const T6 = { start: 0.830, end: 0.870, dir: "ltr" };
   const TRANSITIONS = [T1, T2, T3, T4, T5, T6];
 
   const CHAPTER_TARGETS = {
@@ -59,28 +59,6 @@
     7: 0.955,
   };
 
-  // Verified horizontal hero focal centers (normalized 0..1 of 16:9 canvas)
-  const PORTRAIT_FOCUS = {
-    1: { start: 0.46, end: 0.54 }, // Braun pocket voice card deck dead-center
-    2: { start: 0.62, end: 0.72 }, // Thermal voice console + amber VU meter + red button
-    3: { start: 0.58, end: 0.70 }, // Sculpted mechanical keycap blocks on graphite mat
-    4: { start: 0.64, end: 0.74 }, // Glowing warm amber darkroom light-table & loupe
-    5: { start: 0.56, end: 0.68 }, // Round Braun BN0032 watch + titanium smartwatch + MacBook
-    6: { start: 0.60, end: 0.70 }, // Obsidian milled aluminum archival card vault box
-    7: { start: 0.56, end: 0.69 }, // Golden-hour oiled walnut desk full ecosystem ensemble
-  };
-
-  // Anchored border-safe parallax profiles (base scale >= 1.07)
-  const SCENE_MOTION = {
-    1: { sx: 0, sy: -1.5, mx: 4.2, my: 3.0, nx: -7.5, ny: -3.2 },
-    2: { sx: -1.6, sy: -1.0, mx: -4.4, my: 3.2, nx: 6.4, ny: 0 },
-    3: { sx: 1.5, sy: -1.2, mx: -4.4, my: 3.2, nx: 6.2, ny: 0 },
-    4: { sx: -1.5, sy: -1.2, mx: -4.2, my: 3.0, nx: 6.4, ny: -1.2 },
-    5: { sx: 1.4, sy: -1.0, mx: -4.2, my: 3.0, nx: 6.2, ny: 0 },
-    6: { sx: -1.4, sy: -1.4, mx: -4.2, my: 3.0, nx: 6.2, ny: 0 },
-    7: { sx: 1.2, sy: -1.2, mx: -4.0, my: 2.8, nx: 6.0, ny: 0 },
-  };
-
   const layout = {
     vpW: window.innerWidth,
     vpH: window.innerHeight,
@@ -90,7 +68,6 @@
     visRatioX: 1,
     visLeftPct: 0,
     visRightPct: 100,
-    maxPanPct: 0,
   };
 
   function measureLayout() {
@@ -99,11 +76,10 @@
     const rect = stageFrame.getBoundingClientRect();
     layout.stageW = Math.max(1, rect.width || layout.vpW);
     layout.stageH = Math.max(1, rect.height || layout.vpH);
-    layout.isPortrait = layout.vpH > layout.vpW * 1.05;
+    layout.isPortrait = layout.vpH > layout.vpW * 1.05 || layout.vpW <= 820;
     layout.visRatioX = Math.min(1, layout.vpW / layout.stageW);
     layout.visLeftPct = ((1 - layout.visRatioX) / 2) * 100;
     layout.visRightPct = 100 - layout.visLeftPct;
-    layout.maxPanPct = Math.max(0, (1 - layout.visRatioX) * 50 - 3.2);
   }
 
   let targetP = Number.isFinite(forcedP) ? clamp01(forcedP) : 0;
@@ -121,31 +97,24 @@
   function invLerp(a, b, v) { return clamp01((v - a) / (b - a)); }
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
-  function getPortraitPan(sceneIdx, k) {
-    if (!layout.isPortrait || layout.maxPanPct <= 0.5) return 0;
-    const f = PORTRAIT_FOCUS[sceneIdx];
-    const fx = forceReduced ? (f.start + f.end) * 0.5 : lerp(f.start, f.end, k);
-    return clamp((0.5 - fx) * 100, -layout.maxPanPct, layout.maxPanPct);
-  }
-
   function warmChapterWindow(chapter) {
     if (chapter === lastWarmedChapter) return;
     lastWarmedChapter = chapter;
-    const toWarm = [chapter, chapter + 1, chapter - 1].filter((n) => n >= 1 && n <= TOTAL_SCENES);
-    toWarm.forEach((idx) => {
-      const grp = layers[`s${idx}`];
-      if (!grp) return;
-      [grp.scene, grp.mid, grp.near].forEach((img) => {
-        if (!img) return;
-        if (img.loading === "lazy") img.loading = "eager";
-        if (typeof img.decode === "function") img.decode().catch(() => {});
+    [chapter, chapter + 1, chapter - 1]
+      .filter((n) => n >= 1 && n <= TOTAL_SCENES)
+      .forEach((idx) => {
+        const img = bgs[idx];
+        if (img) {
+          if (img.loading === "lazy") img.loading = "eager";
+          if (typeof img.decode === "function") img.decode().catch(() => {});
+        }
       });
-    });
     [chapter - 1, chapter].forEach((wIdx) => {
       const w = wipes[wIdx];
-      if (!w) return;
-      if (w.loading === "lazy") w.loading = "eager";
-      if (typeof w.decode === "function") w.decode().catch(() => {});
+      if (w) {
+        if (w.loading === "lazy") w.loading = "eager";
+        if (typeof w.decode === "function") w.decode().catch(() => {});
+      }
     });
   }
 
@@ -178,6 +147,35 @@
     }
   }
 
+  function setProductState(idx, opacity, k, px, py) {
+    const grp = prods[idx];
+    if (!grp) return;
+    if (opacity <= 0.01) {
+      grp.classList.remove("is-visible");
+      grp.style.opacity = "0";
+      grp.setAttribute("aria-hidden", "true");
+      return;
+    }
+    grp.classList.add("is-visible");
+    grp.style.opacity = opacity.toFixed(3);
+    grp.setAttribute("aria-hidden", "false");
+
+    const stage = prodStages[idx];
+    if (stage) {
+      const dy = forceReduced ? 0 : (1 - opacity) * 20 - (k - 0.5) * (layout.isPortrait ? 14 : 26);
+      const dx = forceReduced ? 0 : px * -14;
+      const pyShift = forceReduced ? 0 : py * -10;
+      stage.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy + pyShift).toFixed(1)}px, 0)`;
+    }
+    const fl = floats[idx];
+    if (fl && !layout.isPortrait) {
+      const dy = forceReduced ? 0 : (1 - opacity) * 32 - (k - 0.5) * 48;
+      const dx = forceReduced ? 0 : px * -24;
+      const pyShift = forceReduced ? 0 : py * -16;
+      fl.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy + pyShift).toFixed(1)}px, 0)`;
+    }
+  }
+
   function hideWipes() {
     for (let i = 1; i <= TOTAL_SCENES - 1; i++) {
       wipes[i].style.visibility = "hidden";
@@ -189,18 +187,6 @@
       if (p < (TRANSITIONS[i].start + TRANSITIONS[i].end) * 0.5) return i + 1;
     }
     return TOTAL_SCENES;
-  }
-
-  function applySceneMotion(idx, k, px, py) {
-    const grp = layers[`s${idx}`];
-    const m = SCENE_MOTION[idx];
-    if (!grp || !m) return;
-    const pan = getPortraitPan(idx, k);
-    const pBoost = layout.isPortrait ? 0.5 : 1;
-
-    grp.scene.style.transform = `translate3d(${(pan + px * 0.5 + k * m.sx * pBoost).toFixed(2)}%, ${(py * 0.4 + k * m.sy).toFixed(2)}%, 0) scale(${(1.04 + k * 0.05).toFixed(4)})`;
-    grp.mid.style.transform = `translate3d(${(pan + clamp(px * -1.0, -1.5, 1.5) + k * m.mx * pBoost).toFixed(2)}%, ${(clamp(py * -0.7, -1.1, 1.1) + k * m.my).toFixed(2)}%, 0) scale(${(1.07 + k * 0.06).toFixed(4)})`;
-    grp.near.style.transform = `translate3d(${(pan + clamp(px * -1.6, -2.0, 2.0) + k * m.nx * pBoost).toFixed(2)}%, ${(clamp(py * -1.1, -1.5, 1.5) + k * m.ny).toFixed(2)}%, 0) scale(${(1.07 + k * 0.1).toFixed(4)})`;
   }
 
   function render(p) {
@@ -230,7 +216,6 @@
       }
     }
 
-    // Light chrome polarity on Cover (S1) and Watch & Ecosystem (S5)
     const onLight = p < T1.start + 0.015 || (p >= T4.end - 0.015 && p <= T5.start + 0.015);
     cornerHeader.classList.toggle("is-on-light", onLight);
     if (chapterHud) chapterHud.classList.toggle("is-on-light", onLight);
@@ -286,27 +271,36 @@
         break;
       }
     }
-    if (!handled) {
-      active[TOTAL_SCENES] = true;
-    }
+    if (!handled) active[TOTAL_SCENES] = true;
 
     for (let i = 1; i <= TOTAL_SCENES; i++) {
       setSceneActive(i, active[i], i * 10, clips[i]);
     }
 
+    // Background 4K architectural lighting drift
     for (let i = 1; i <= TOTAL_SCENES; i++) {
       if (!active[i]) continue;
       const spanStart = i === 1 ? 0 : TRANSITIONS[i - 2].start;
       const spanEnd = i === TOTAL_SCENES ? 1.0 : TRANSITIONS[i - 1].end;
       const k = forceReduced ? 0 : invLerp(spanStart, spanEnd, p);
-      applySceneMotion(i, k, px, py);
+      const dirSign = i % 2 === 0 ? -1 : 1;
+      bgs[i].style.transform = `translate3d(${(px * 0.55 + dirSign * k * 1.4).toFixed(2)}%, ${(py * 0.45 - k * 1.2).toFixed(2)}%, 0) scale(${(1.04 + k * 0.05).toFixed(4)})`;
+
       if (i === 1) {
-        const titleFade = 1 - invLerp(0.03, 0.095, p);
-        layers.s1.title.style.opacity = titleFade.toFixed(3);
-        layers.s1.title.style.transform = forceReduced ? "none" : `translate3d(${(px * -0.35).toFixed(2)}%, ${(-k * 9).toFixed(2)}%, 0)`;
+        const titleFade = 1 - invLerp(0.035, 0.098, p);
+        coverTitle.style.opacity = titleFade.toFixed(3);
+        coverTitle.style.transform = forceReduced ? "none" : `translate3d(${(px * -0.35).toFixed(2)}%, ${(-k * 8).toFixed(2)}%, 0)`;
+        if (s1Mid) {
+          s1Mid.style.transform = `translate3d(${(clamp(px * -1.2, -1.6, 1.6) + k * 4.5).toFixed(2)}%, ${(clamp(py * -0.8, -1.2, 1.2) + k * 3.2).toFixed(2)}%, 0) scale(${(1.07 + k * 0.07).toFixed(4)})`;
+        }
       }
     }
 
+    // Product 1 (Cover Card Deck) fades out cleanly before T1 wipe
+    const op1 = 1 - invLerp(0.075, 0.105, p);
+    setProductState(1, op1, invLerp(0, T1.start, p), px, py);
+
+    // Chapters 2..7 copy & real product UI planes
     for (let i = 2; i <= TOTAL_SCENES; i++) {
       const enterStart = TRANSITIONS[i - 2].end - 0.004;
       const enterEnd = enterStart + 0.02;
@@ -316,7 +310,11 @@
         const exitStart = exitEnd - 0.02;
         op *= (1 - invLerp(exitStart, exitEnd, p));
       }
+      const spanStart = TRANSITIONS[i - 2].start;
+      const spanEnd = i === TOTAL_SCENES ? 1.0 : TRANSITIONS[i - 1].end;
+      const k = forceReduced ? 0.5 : invLerp(spanStart, spanEnd, p);
       setCopyOpacity(i, op, (1 - op) * 14);
+      setProductState(i, op, k, px, py);
     }
   }
 
@@ -367,18 +365,48 @@
     });
   });
 
+  // Interactive Scene 3: Big Bang token toggling
+  const bbGrid = document.getElementById("bb-token-grid");
+  const bbCount = document.getElementById("bb-count");
+  const bbOutput = document.getElementById("bb-output");
+  if (bbGrid && bbCount && bbOutput) {
+    bbGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest(".fm-token");
+      if (!btn) return;
+      btn.classList.toggle("is-selected");
+      const picked = Array.from(bbGrid.querySelectorAll(".fm-token.is-selected")).map((el) => el.textContent.trim());
+      bbCount.textContent = picked.length ? `已选 ${picked.length} 词 · 点击词块增减` : "点击词块挑选关键词";
+      bbOutput.textContent = picked.length ? picked.map((w) => `#${w}`).join(" ") : "尚未选中词块";
+    });
+  }
+
+  // Interactive Scene 4: 300DPI Film Workshop style preview switcher
+  const filmCard = document.getElementById("fm-film-card");
+  const styleSwitcher = document.getElementById("film-style-switcher");
+  const FILM_META = {
+    neg: "FLASH MEMO · 300 DPI · 02/08",
+    dusk: "FLASH MEMO · 即时暮色 · 01/08",
+    sea: "FLASH MEMO · 镰仓海风 · 04/08",
+    swiss: "FLASH MEMO · 瑞士网格 · 06/08",
+  };
+  if (filmCard && styleSwitcher) {
+    styleSwitcher.addEventListener("click", (e) => {
+      const btn = e.target.closest(".fm-style-btn");
+      if (!btn) return;
+      const theme = btn.getAttribute("data-film-style") || "neg";
+      filmCard.setAttribute("data-theme", theme);
+      const metaEl = filmCard.querySelector(".fm-film-top span:last-child");
+      if (metaEl && FILM_META[theme]) metaEl.textContent = FILM_META[theme];
+      styleSwitcher.querySelectorAll(".fm-style-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+    });
+  }
+
+  // Modals
   document.querySelectorAll("[data-open-modal]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-open-modal");
       const dialog = document.getElementById(id);
-      if (dialog && typeof dialog.showModal === "function") {
-        dialog.showModal();
-        const shot = btn.getAttribute("data-focus-shot");
-        if (shot) {
-          const card = document.getElementById(`shot-${shot}`);
-          if (card) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        }
-      }
+      if (dialog && typeof dialog.showModal === "function") dialog.showModal();
     });
   });
 
@@ -410,7 +438,7 @@
     });
   }
 
-  // Anonymous feedback form (talks to /api/feedback when deployed on apps.foxlaoy.com; graceful mailto fallback on static preview)
+  // Anonymous feedback form
   const fbForm = document.getElementById("feedback-form");
   const fbMsg = document.getElementById("fb-message");
   const msgCount = document.getElementById("msg-count");
@@ -430,7 +458,7 @@
       const payload = {
         app: "留声闪记",
         type: String(fd.get("type") || "体验建议"),
-        platform: String(fd.get("platform") || "iPhone"),
+        platform: String(fd.get("platform") || "iOS 手机"),
         message: String(fd.get("message") || "").trim(),
         contact: String(fd.get("contact") || "").trim(),
         website: "",
@@ -460,7 +488,7 @@
   }
 
   function waitForBeat0Images() {
-    const imgs = [layers.s1.scene, layers.s1.mid, layers.s1.near];
+    const imgs = [bgs[1], s1Mid].filter(Boolean);
     return Promise.all(
       imgs.map(
         (img) =>
