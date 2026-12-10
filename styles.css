@@ -435,6 +435,13 @@ a {
   color: var(--ink-dark);
 }
 
+.hud-3d__btn--primary,
+.hud-3d.is-on-light .hud-3d__btn--primary {
+  background: var(--accent-vermilion);
+  border-color: var(--accent-vermilion);
+  color: #fffaf5;
+}
+
 .hud-3d__btn[aria-pressed="true"] {
   background: var(--accent-vermilion);
   border-color: var(--accent-vermilion);

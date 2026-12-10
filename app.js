@@ -18,6 +18,7 @@ const chapterDots = Array.from(document.querySelectorAll(".chapter-dot"));
 const metaThemeColor = document.getElementById("meta-theme-color");
 const canvas3d = document.getElementById("stage-3d-canvas");
 const hud3d = document.getElementById("hud-3d");
+const btnChapterAction = document.getElementById("btn-chapter-action");
 const btnThemeToggle = document.getElementById("btn-theme-toggle");
 const btnReset3d = document.getElementById("btn-reset-3d");
 
@@ -72,7 +73,12 @@ const layout = {
 let engine3d = null;
 try {
   if (canvas3d) {
-    engine3d = createFlashMemo3D({ canvas: canvas3d });
+    engine3d = createFlashMemo3D({
+      canvas: canvas3d,
+      onActionStateChange: (_chapter, label) => {
+        if (btnChapterAction && label) btnChapterAction.textContent = label;
+      },
+    });
   }
 } catch (err) {
   console.warn("3D stage initialization skipped:", err);
@@ -372,6 +378,12 @@ chapterDots.forEach((dot) => {
     if (CHAPTER_TARGETS[idx] !== undefined) scrollToP(CHAPTER_TARGETS[idx]);
   });
 });
+
+if (btnChapterAction && engine3d) {
+  btnChapterAction.addEventListener("click", () => {
+    engine3d.triggerChapterAction();
+  });
+}
 
 if (btnThemeToggle && engine3d) {
   btnThemeToggle.addEventListener("click", () => {
