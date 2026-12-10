@@ -497,10 +497,11 @@ function tick(now) {
   if (!isScreenshot) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
     lastFrameTs = now;
-    const scrollLerp = forceReduced ? 1 : (isCoarsePointer ? 0.22 : 0.14);
+    // Weighted cinematic damping so every scroll-driven 3D animation glides smoothly instead of rushing
+    const scrollLerp = forceReduced ? 1 : (isCoarsePointer ? 0.11 : 0.068);
     currentP += (targetP - currentP) * scrollLerp;
-    smoothPX += (pointerX - smoothPX) * 0.08;
-    smoothPY += (pointerY - smoothPY) * 0.08;
+    smoothPX += (pointerX - smoothPX) * 0.055;
+    smoothPY += (pointerY - smoothPY) * 0.055;
     render(currentP, dt);
     requestAnimationFrame(tick);
   }

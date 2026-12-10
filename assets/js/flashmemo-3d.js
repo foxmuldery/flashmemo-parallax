@@ -1005,13 +1005,13 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       }
     }
 
-    dragYaw += (targetYaw - dragYaw) * 0.12;
-    dragPitch += (targetPitch - dragPitch) * 0.12;
+    dragYaw += (targetYaw - dragYaw) * 0.08;
+    dragPitch += (targetPitch - dragPitch) * 0.08;
 
-    const baseScrollYaw = isReduced ? 0 : (localK - 0.5) * 0.40;
-    const idleFloatY = isReduced ? 0 : Math.sin(timeSec * 1.35) * 0.04;
-    const hoverYaw = isReduced || currentIsPortrait ? 0 : pointerX * 0.13;
-    const hoverPitch = isReduced || currentIsPortrait ? 0 : pointerY * 0.07;
+    const baseScrollYaw = isReduced ? 0 : (localK - 0.5) * 0.28;
+    const idleFloatY = isReduced ? 0 : Math.sin(timeSec * 0.78) * 0.032;
+    const hoverYaw = isReduced || currentIsPortrait ? 0 : pointerX * 0.10;
+    const hoverPitch = isReduced || currentIsPortrait ? 0 : pointerY * 0.055;
 
     const defaultAngleY = chapter === 1 ? -0.10 : (chapter === 4 || chapter === 7 ? -0.08 : -0.18);
     const defaultAngleX = chapter === 1 ? 0.04 : 0.035;
@@ -1024,38 +1024,38 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     // 100% SCROLL-DRIVEN AUTOMATIC 3D ANIMATIONS ACROSS ALL 7 CHAPTERS
     // =========================================================================
 
-    // Chapter 1 (Cover): Subtle living vermilion recording ripple as you begin scrolling
+    // Chapter 1 (Cover): Calm, slow breathing vermilion recording ripple
     if (chapter === 1 && !isReduced) {
-      const wave = (timeSec * 0.65 + localK * 2.2) % 1;
-      ch1Pulse.scale.setScalar(0.9 + wave * 2.0);
-      ch1Pulse.material.opacity = (1 - wave) * 0.55;
+      const wave = (timeSec * 0.34 + localK * 1.0) % 1;
+      ch1Pulse.scale.setScalar(0.9 + wave * 1.8);
+      ch1Pulse.material.opacity = (1 - wave) * 0.48;
     } else {
       ch1Pulse.material.opacity = 0;
     }
 
-    // Chapter 2 (Core Capture): Scroll smoothly feeds the printed 3D thermal paper strip OUT of the top slot + spins silver tone dial!
-    const feedProgress = isReduced ? 0.55 : smoothstep(0.08, 0.84, localK);
-    paperSlip.position.y = 1.90 + feedProgress * 0.68 + (isReduced ? 0 : Math.sin(timeSec * 1.6) * 0.02);
-    paperSlip.rotation.x = -0.08 - feedProgress * 0.18;
-    ch2Knob.rotation.z = -localK * Math.PI * 1.4 - dragYaw * 1.4;
+    // Chapter 2 (Core Capture): Slow, poised thermal paper ribbon feed + calm tone dial rotation
+    const feedProgress = isReduced ? 0.55 : smoothstep(0.10, 0.88, localK);
+    paperSlip.position.y = 1.90 + feedProgress * 0.66 + (isReduced ? 0 : Math.sin(timeSec * 0.85) * 0.015);
+    paperSlip.rotation.x = -0.08 - feedProgress * 0.16;
+    ch2Knob.rotation.z = -localK * Math.PI * 0.9 - dragYaw * 1.2;
     if (chapter === 2 && !isReduced) {
-      const wave = (timeSec * 1.35) % 1;
-      ch2Pulse.scale.setScalar(0.9 + wave * 1.7);
-      ch2Pulse.material.opacity = (1 - wave) * 0.65 * Math.min(1, 0.25 + feedProgress);
+      const wave = (timeSec * 0.55) % 1;
+      ch2Pulse.scale.setScalar(0.9 + wave * 1.55);
+      ch2Pulse.material.opacity = (1 - wave) * 0.55 * Math.min(1, 0.25 + feedProgress);
     } else {
       ch2Pulse.material.opacity = 0;
     }
 
-    // Chapter 3 (Big Bang): Scroll progress localK (0 -> 1) drives the COMPLETE 5-phase explosion -> zero-G hang -> magnetic reassembly!
+    // Chapter 3 (Big Bang): Unhurried, poetic 5-phase explosion -> zero-G hang -> magnetic reassembly!
     {
       const cycleU = ch3TapCycleTime >= 0
-        ? clamp01(ch3TapCycleTime / 2.65)
-        : (isReduced ? 0.48 : clamp01(localK));
+        ? clamp01(ch3TapCycleTime / 4.2)
+        : (isReduced ? 0.52 : clamp01(localK));
 
-      const U_CHARGE = 0.10;
-      const U_BLAST_END = 0.34;
-      const U_HANG_END = 0.68;
-      const U_GATHER_END = 0.90;
+      const U_CHARGE = 0.12;
+      const U_BLAST_END = 0.38;
+      const U_HANG_END = 0.72;
+      const U_GATHER_END = 0.93;
 
       if (cycleU < U_CHARGE) {
         const u = cycleU / U_CHARGE;
@@ -1119,7 +1119,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
         } else if (cycleU < U_HANG_END) {
           const u = (cycleU - U_BLAST_END) / (U_HANG_END - U_BLAST_END);
           const drift = Math.sin(u * Math.PI);
-          const bob = isReduced ? 0 : Math.sin(timeSec * 2.4 + idx) * 0.05;
+          const bob = isReduced ? 0 : Math.sin(timeSec * 1.15 + idx) * 0.04;
           p.mesh.visible = true;
           p.mesh.position.set(
             ex + Math.cos(p.angle) * 0.12 * drift,
@@ -1149,18 +1149,18 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     ch4Collection.position.set(lerpV(1.08, 1.04, s4), lerpV(-0.05, 0.06, s4), lerpV(-0.18, 0.24, s4));
     ch4Collection.rotation.y = lerpV(-0.06, -0.16, s4);
 
-    // Chapter 5 (Watch & Ecosystem): Scroll performs smooth wrist-raise tilt + REC ripple + flywheel spin + sync ripple!
+    // Chapter 5 (Watch & Ecosystem): Calm wrist-raise tilt + slow REC ripple + gentle flywheel spin + sync ripple!
     const lift = isReduced ? 0 : Math.sin(clamp01(localK) * Math.PI);
-    ch5Round.rotation.x = -lift * 0.20;
-    ch5Sq.rotation.x = -lift * 0.20;
-    ch5Flywheel.rotation.z = localK * Math.PI * 2.2 + dragYaw * 1.5;
+    ch5Round.rotation.x = -lift * 0.16;
+    ch5Sq.rotation.x = -lift * 0.16;
+    ch5Flywheel.rotation.z = localK * Math.PI * 1.15 + dragYaw * 1.2;
     if (chapter === 5 && !isReduced) {
-      const recW = (timeSec * 0.9 + localK * 1.6) % 1;
-      ch5RecPulse.scale.setScalar(0.9 + recW * 2.0);
-      ch5RecPulse.material.opacity = (1 - recW) * 0.78;
-      const syncW = (timeSec * 0.9 + localK * 1.6 + 0.45) % 1;
-      ch5SyncPulse.scale.setScalar(0.9 + syncW * 1.7);
-      ch5SyncPulse.material.opacity = (1 - syncW) * 0.65;
+      const recW = (timeSec * 0.42 + localK * 0.7) % 1;
+      ch5RecPulse.scale.setScalar(0.9 + recW * 1.85);
+      ch5RecPulse.material.opacity = (1 - recW) * 0.68;
+      const syncW = (timeSec * 0.42 + localK * 0.7 + 0.48) % 1;
+      ch5SyncPulse.scale.setScalar(0.9 + syncW * 1.6);
+      ch5SyncPulse.material.opacity = (1 - syncW) * 0.56;
     } else {
       ch5RecPulse.material.opacity = 0;
       ch5SyncPulse.material.opacity = 0;
@@ -1186,7 +1186,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     timeSec += dtSec;
     if (ch3TapCycleTime >= 0) {
       ch3TapCycleTime += dtSec;
-      if (ch3TapCycleTime >= 2.65) ch3TapCycleTime = -1;
+      if (ch3TapCycleTime >= 4.2) ch3TapCycleTime = -1;
     }
     if (currentOpacity > 0.01) {
       renderer.render(scene, camera);
