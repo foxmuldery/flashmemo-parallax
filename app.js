@@ -1,4 +1,4 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=9';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -336,7 +336,13 @@ function readScrollP() {
   return clamp01(window.scrollY / maxScroll);
 }
 
+let isDotJumping = false;
+let dotJumpTimer = null;
+
 function scrollToP(p) {
+  isDotJumping = true;
+  if (dotJumpTimer) clearTimeout(dotJumpTimer);
+  dotJumpTimer = setTimeout(() => { isDotJumping = false; }, 1200);
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   window.scrollTo({
     top: Math.round(clamp01(p) * maxScroll),
@@ -497,11 +503,22 @@ function tick(now) {
   if (!isScreenshot) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
     lastFrameTs = now;
-    // Weighted cinematic damping so every scroll-driven 3D animation glides smoothly instead of rushing
-    const scrollLerp = forceReduced ? 1 : (isCoarsePointer ? 0.11 : 0.068);
-    currentP += (targetP - currentP) * scrollLerp;
-    smoothPX += (pointerX - smoothPX) * 0.055;
-    smoothPY += (pointerY - smoothPY) * 0.055;
+    if (forceReduced) {
+      currentP = targetP;
+    } else {
+      // Frame-rate-independent exponential damping (identical silky pacing on 60Hz, 120Hz ProMotion & 240Hz!)
+      // Plus velocity cap so fast trackpad flicks never whip past a chapter's 3D animation!
+      const dampRate = isCoarsePointer ? 4.2 : 2.8;
+      const alpha = 1 - Math.exp(-dampRate * dt);
+      let step = (targetP - currentP) * alpha;
+      const maxSpeed = isDotJumping ? 0.55 : (isCoarsePointer ? 0.14 : 0.088);
+      const maxStep = maxSpeed * dt;
+      if (Math.abs(step) > maxStep) step = Math.sign(step) * maxStep;
+      currentP += step;
+    }
+    const pAlpha = 1 - Math.exp(-3.0 * dt);
+    smoothPX += (pointerX - smoothPX) * pAlpha;
+    smoothPY += (pointerY - smoothPY) * pAlpha;
     render(currentP, dt);
     requestAnimationFrame(tick);
   }

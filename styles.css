@@ -248,9 +248,9 @@ a {
   }
 }
 
-/* Fixed stage + generous unhurried 7-chapter scroll runway */
+/* Fixed stage + generous unhurried 7-chapter scroll runway (~300vh per chapter) */
 .scroll-track {
-  height: 1540vh;
+  height: 2100vh;
   width: 100%;
   pointer-events: none;
 }
@@ -831,7 +831,7 @@ a {
    Mobile & Portrait Optimization
    ========================================================================== */
 @media (max-width: 860px), (max-aspect-ratio: 1 / 1) {
-  .scroll-track { height: 1080svh; }
+  .scroll-track { height: 1400svh; }
 
   .corner-header {
     padding-top: calc(env(safe-area-inset-top, 0px) + 0.7rem);
