@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=11';
-import { I18N } from './assets/js/i18n.js?v=11';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=12';
+import { I18N } from './assets/js/i18n.js?v=12';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -27,6 +27,7 @@ const btnReset3d = document.getElementById("btn-reset-3d");
 
 const coverEyebrow = document.getElementById("cover-eyebrow");
 const heroAndroidBtn = document.getElementById("hero-android-btn");
+const dlAppleBadge = document.getElementById("dl-apple-badge");
 const dlAndroidBadge = document.getElementById("dl-android-badge");
 const dlShaCode = document.getElementById("dl-sha-code");
 const copyShaBtn = document.getElementById("copy-sha-btn");
@@ -70,10 +71,11 @@ const CHAPTER_TARGETS = {
   7: 0.955,
 };
 
-// Live release metadata (synced automatically from /flashmemo/version.json with static fallback)
+// Live release metadata (auto-hydrated from fm-release.foxlaoy.com/v1/public + /flashmemo/version.json)
 const releaseState = {
   iosVersion: "1.0.0",
-  iosBuild: 42007,
+  iosBuild: 42009,
+  iosDisplayLabel: "iOS v1.0.0 (42009)",
   androidVersion: "1.0.0",
   androidBuild: 4157,
   androidSizeLabel: "199 MB",
@@ -107,7 +109,10 @@ let isCoverDark = false;
 function renderDynamicReleaseCopy() {
   const dict = I18N[currentLang] || I18N["zh-CN"];
   if (coverEyebrow) {
-    coverEyebrow.textContent = `FLASH MEMO · iOS v${releaseState.iosVersion} (${releaseState.iosBuild}) · Android v${releaseState.androidVersion} (${releaseState.androidBuild})`;
+    coverEyebrow.textContent = `FLASH MEMO · ${releaseState.iosDisplayLabel} · Android v${releaseState.androidVersion} (${releaseState.androidBuild})`;
+  }
+  if (dlAppleBadge) {
+    dlAppleBadge.textContent = `v${releaseState.iosVersion} (${releaseState.iosBuild})`;
   }
   if (heroAndroidBtn) {
     heroAndroidBtn.textContent = dict.heroAndroidBtn.replace("{size}", releaseState.androidSizeLabel);
@@ -267,6 +272,54 @@ function validateReleaseManifest(data) {
 
 async function syncLatestReleaseFromManifest() {
   if (isScreenshot) return;
+  // 1. Primary: unified public release state (hydrates BOTH iOS TestFlight build & Android Beta APK)
+  try {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+    const resp = await fetch("https://fm-release.foxlaoy.com/v1/public", {
+      signal: controller ? controller.signal : undefined,
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (timer) clearTimeout(timer);
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.ok === true) {
+        let updated = false;
+        if (
+          data.ios &&
+          data.ios.externalState === "IN_BETA_TESTING" &&
+          typeof data.ios.displayLabel === "string" &&
+          data.ios.displayLabel.startsWith("iOS v")
+        ) {
+          releaseState.iosDisplayLabel = data.ios.displayLabel;
+          if (typeof data.ios.version === "string") releaseState.iosVersion = data.ios.version;
+          if (typeof data.ios.buildNumber === "number") releaseState.iosBuild = data.ios.buildNumber;
+          updated = true;
+        }
+        if (data.android && data.android.channel === "beta") {
+          const v = validateReleaseManifest(data.android);
+          if (v) {
+            releaseState.androidVersion = v.version;
+            releaseState.androidBuild = v.buildNumber;
+            releaseState.androidSizeLabel = v.sizeLabel;
+            releaseState.sha256 = v.sha256;
+            releaseState.mirrorUrl = v.mirrorUrl;
+            releaseState.directUrl = v.directUrl;
+            if (v.liteMirrorUrl) releaseState.liteMirrorUrl = v.liteMirrorUrl;
+            if (v.liteSizeLabel) releaseState.liteSizeLabel = v.liteSizeLabel;
+            updated = true;
+          }
+        }
+        if (updated) {
+          renderDynamicReleaseCopy();
+          return;
+        }
+      }
+    }
+  } catch {}
+
+  // 2. Secondary fallback: /flashmemo/version.json
   const endpoints = ["/flashmemo/version.json", "https://apps.foxlaoy.com/flashmemo/version.json"];
   for (const url of endpoints) {
     try {
@@ -285,9 +338,7 @@ async function syncLatestReleaseFromManifest() {
       if (v.liteSizeLabel) releaseState.liteSizeLabel = v.liteSizeLabel;
       renderDynamicReleaseCopy();
       return;
-    } catch {
-      // Try next endpoint or keep verified static fallback
-    }
+    } catch {}
   }
 }
 
