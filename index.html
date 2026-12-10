@@ -150,303 +150,134 @@
         sizes="100vw" loading="lazy" decoding="async" alt="" aria-hidden="true" />
     </div>
 
-    <!-- Viewport-anchored 2.5D Real 留声闪记 Product UI Planes -->
+    <!-- Viewport-anchored 2.5D Real Skeuomorphic 留声闪记 Product Planes -->
     <div class="product-layer" id="product-layer">
-      <!-- Product 1: Cover Card Deck -->
+      <!-- Product 1: Real hero-light skeuomorphic card deck -->
       <div class="product-group" id="prod-1" aria-hidden="false">
-        <div class="ui-stage ui-stage--cover" id="s1-product">
-          <div class="fm-deck fm-deck--light" aria-label="留声闪记主界面预览">
-            <div class="fm-topbar">
-              <span class="fm-brand"><i class="fm-dot"></i>留声闪记</span>
-              <span class="fm-pill-badge">闪念盒 · 04 条</span>
-            </div>
-            <div class="fm-meters">
-              <div class="fm-vu" aria-hidden="true">
-                <svg viewBox="0 0 180 76" class="fm-vu-svg">
-                  <path d="M 18 62 A 78 78 0 0 1 162 62" fill="none" stroke="#5a4f43" stroke-width="1.5" />
-                  <path d="M 122 28 A 78 78 0 0 1 162 62" fill="none" stroke="#d83e26" stroke-width="2.4" />
-                  <text x="20" y="45" fill="#6f6354" font-size="8" font-family="IBM Plex Mono">-20</text>
-                  <text x="58" y="25" fill="#6f6354" font-size="8" font-family="IBM Plex Mono">-7</text>
-                  <text x="114" y="23" fill="#6f6354" font-size="8" font-family="IBM Plex Mono">0</text>
-                  <text x="148" y="43" fill="#d83e26" font-size="8" font-family="IBM Plex Mono">+3</text>
-                  <text x="82" y="54" fill="#6f6354" font-size="10" font-family="IBM Plex Mono" letter-spacing="1.5">VU</text>
-                  <line x1="90" y1="70" x2="54" y2="22" stroke="#d83e26" stroke-width="2.2" stroke-linecap="round" class="vu-needle" />
-                  <circle cx="90" cy="70" r="5" fill="#2e2a26" />
-                </svg>
-              </div>
-              <div class="fm-remind-lcd">
-                <span class="fm-lcd-tag">● 即将发生 · 明天 15:00</span>
-                <p>周五下午三点去美术馆看现代设计展，记得带上相机和备用电池。</p>
-              </div>
-            </div>
-            <div class="fm-card-tray">
-              <div class="fm-paper-card fm-paper-card--blue">
-                <span class="fm-spine">灵感</span>
-                <div class="fm-card-body">
-                  <p>好的工具应该像书桌上一台老收音机，不必思考怎么用，伸手就能碰到开关。</p>
-                  <div class="fm-wave"><i>▶</i><span></span><em>0:11</em></div>
-                </div>
-              </div>
-              <div class="fm-paper-card fm-paper-card--orange">
-                <span class="fm-spine">备忘</span>
-                <div class="fm-card-body">
-                  <p>周五下午三点去美术馆看现代设计展，记得带上相机和备用电池。</p>
-                  <div class="fm-wave"><i>▶</i><span></span><em>0:09</em></div>
-                </div>
-              </div>
-            </div>
-            <div class="fm-controls">
-              <span class="fm-rec-btn" aria-hidden="true"><span>●</span>录音</span>
-              <div class="fm-seg">
-                <span class="is-on">全部</span><span>备忘</span><span>灵感</span><span>心情</span>
-              </div>
-            </div>
+        <div class="ui-stage ui-stage--cover-slab" id="s1-product">
+          <div class="device-slab device-slab--light device-slab--cover">
+            <img src="assets/ui/hero-light-clean.webp" loading="eager" decoding="async" fetchpriority="high" alt="留声闪记浅色拟物语音卡片机真实界面：模拟 VU 表、彩色书脊纸叠与朱红录音键" />
           </div>
+        </div>
+        <div class="float-layer float-layer--clip" id="s1-float" aria-hidden="true">
+          <img src="assets/skeuo/fg_02_paperclip_steel.png" alt="" class="skeuo-prop skeuo-prop--clip" />
         </div>
       </div>
 
-      <!-- Product 2: Thermal Recording Console -->
+      <!-- Product 2: Real thermal recording console + real machined silver tone dial -->
       <div class="product-group" id="prod-2" aria-hidden="true">
-        <div class="ui-stage ui-stage--right" id="s2-product">
-          <div class="fm-thermal" aria-label="留声闪记热敏录音机台界面">
-            <div class="fm-thermal-paper">
-              <div class="fm-paper-head">
-                <span>留声闪记 · 热敏纸带</span>
-                <span class="fm-live-dot">● 收音中</span>
-              </div>
-              <p class="fm-paper-text">周五下午 3 点去美术馆看现代设计展，记得带上备用电池<span class="fm-caret"></span></p>
-              <div class="fm-paper-meta">
-                <span>SenseVoice 端侧离线实时转写</span>
-                <span class="fm-time-chip">⏰ 自动识别：周五 15:00</span>
-              </div>
-            </div>
-            <div class="fm-thermal-slot" aria-hidden="true"></div>
-            <div class="fm-thermal-body">
-              <div class="fm-thermal-status">
-                <span class="fm-rec-pill">● 录音中</span>
-                <span class="fm-timer">00:05</span>
-                <span class="fm-hint-mini">停顿 3 秒自动结束</span>
-              </div>
-              <div class="fm-thermal-mid">
-                <div class="fm-mode-list">
-                  <span>○ 心情</span>
-                  <span>○ 灵感</span>
-                  <span class="is-picked">● 备忘</span>
-                </div>
-                <div class="fm-vu fm-vu--amber">
-                  <svg viewBox="0 0 180 76" class="fm-vu-svg">
-                    <path d="M 18 62 A 78 78 0 0 1 162 62" fill="none" stroke="#5a4f43" stroke-width="1.5" />
-                    <path d="M 122 28 A 78 78 0 0 1 162 62" fill="none" stroke="#d83e26" stroke-width="2.4" />
-                    <text x="82" y="54" fill="#6f6354" font-size="10" font-family="IBM Plex Mono">VU</text>
-                    <line x1="90" y1="70" x2="122" y2="24" stroke="#d83e26" stroke-width="2.4" stroke-linecap="round" class="vu-needle vu-needle--active" />
-                    <circle cx="90" cy="70" r="5" fill="#2e2a26" />
-                  </svg>
-                </div>
-              </div>
-              <div class="fm-thermal-actions">
-                <span class="fm-btn-key">取消</span>
-                <span class="fm-btn-key">配图</span>
-                <span class="fm-btn-stop">■ 结束录音</span>
-              </div>
-            </div>
+        <div class="ui-stage ui-stage--device" id="s2-product">
+          <div class="device-slab device-slab--dark">
+            <img src="assets/ui/recording-clean.webp" loading="lazy" decoding="async" alt="留声闪记热敏纸带录音机台真实界面：离线实时吐字与模拟 VU 表" />
           </div>
         </div>
-        <div class="float-layer float-layer--br" id="s2-float" aria-hidden="true">
-          <div class="float-chip">
-            <span class="float-chip__tag">ALARM SYNCED</span>
-            <strong>周五 15:00 · 准点提醒已排程</strong>
-            <span>系统侧键 / 轻点背面一键呼出 · 断网可用</span>
-          </div>
+        <div class="float-layer float-layer--knob" id="s2-float" aria-hidden="true">
+          <img src="assets/skeuo/rotor_tone_dial_knob_v2.webp" loading="lazy" alt="" class="skeuo-prop skeuo-prop--knob" id="s2-rotor" />
         </div>
       </div>
 
-      <!-- Product 3: Interactive Big Bang Word Blocks -->
+      <!-- Product 3: Real Big Bang 3D keycap interface + real skeuomorphic ceramic keycaps -->
       <div class="product-group" id="prod-3" aria-hidden="true">
-        <div class="ui-stage ui-stage--right" id="s3-product">
-          <div class="fm-bigbang" aria-label="留声闪记大爆炸拆字交互面板">
-            <div class="fm-bb-head">
-              <span class="fm-bb-title">大爆炸 · 词块拆解</span>
-              <span class="fm-bb-sub" id="bb-count">已选 3 词 · 点击词块试一试</span>
-            </div>
-            <div class="fm-token-grid" id="bb-token-grid">
-              <button type="button" class="fm-token">周五</button>
-              <button type="button" class="fm-token">下午</button>
-              <button type="button" class="fm-token">三点</button>
-              <button type="button" class="fm-token">去</button>
-              <button type="button" class="fm-token is-selected">美术馆</button>
-              <button type="button" class="fm-token is-selected">现代设计展</button>
-              <button type="button" class="fm-token">记得</button>
-              <button type="button" class="fm-token">带上</button>
-              <button type="button" class="fm-token is-selected">相机</button>
-              <button type="button" class="fm-token">和</button>
-              <button type="button" class="fm-token">备用电池</button>
-            </div>
-            <div class="fm-bb-preview">
-              <span class="fm-bb-label">已重组标签与摘要</span>
-              <p id="bb-output">#美术馆 #现代设计展 #相机</p>
-            </div>
-            <div class="fm-bb-bar">
-              <span class="fm-bb-pill">复制选词</span>
-              <span class="fm-bb-pill is-accent">设为标签</span>
-              <span class="fm-bb-pill">重组卡片</span>
-            </div>
+        <div class="ui-stage ui-stage--device" id="s3-product">
+          <div class="device-slab device-slab--dark">
+            <img src="assets/ui/bigbang-clean.webp" loading="lazy" decoding="async" alt="留声闪记大爆炸拆字真实界面：立体机械键帽词块点选重组" />
           </div>
         </div>
-        <div class="float-layer float-layer--br" id="s3-float" aria-hidden="true">
-          <div class="float-chip">
-            <span class="float-chip__tag">ZERO CURSOR DRAG</span>
-            <strong>长句秒拆词块 · 轻点即提炼</strong>
-            <span>无需费力拖光标删改，单拇指完成整理</span>
-          </div>
+        <div class="float-layer float-layer--keycaps" id="s3-float" aria-hidden="true">
+          <img src="assets/skeuo/keycap_active.png" loading="lazy" alt="" class="skeuo-prop skeuo-prop--keycap-on" />
+          <img src="assets/skeuo/keycap_idle.png" loading="lazy" alt="" class="skeuo-prop skeuo-prop--keycap-off" />
         </div>
       </div>
 
-      <!-- Product 4: 300DPI Film Workshop + Long Card -->
+      <!-- Product 4: Real 300DPI Film Workshop + staggered Real Collection Long-Image -->
       <div class="product-group" id="prod-4" aria-hidden="true">
-        <div class="ui-stage ui-stage--right" id="s4-product">
-          <div class="fm-workshop" aria-label="留声闪记 300DPI 胶片卡片与合集长图预览">
-            <div class="fm-film-card" id="fm-film-card" data-theme="neg">
-              <div class="fm-sprockets" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              </div>
-              <div class="fm-film-inner">
-                <div class="fm-film-top">
-                  <span>● 灵感</span>
-                  <span>FLASH MEMO · 300 DPI · 02/08</span>
-                </div>
-                <p class="fm-film-quote">「好的工具应该像书桌上一台老收音机，不必思考怎么用，伸手就能碰到开关。」</p>
-                <div class="fm-film-foot">
-                  <span>● REC 00:11</span>
-                  <span>留声闪记</span>
-                </div>
-              </div>
-              <div class="fm-sprockets" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              </div>
-            </div>
-            <div class="fm-style-switcher" id="film-style-switcher" role="group" aria-label="切换胶片版式预览">
-              <button type="button" class="fm-style-btn is-active" data-film-style="neg">暖调负片</button>
-              <button type="button" class="fm-style-btn" data-film-style="dusk">即时暮色</button>
-              <button type="button" class="fm-style-btn" data-film-style="sea">镰仓海风</button>
-              <button type="button" class="fm-style-btn" data-film-style="swiss">瑞士网格</button>
-            </div>
+        <div class="ui-stage ui-stage--duo-phones" id="s4-product">
+          <div class="device-slab device-slab--dark device-slab--primary">
+            <img src="assets/ui/workshop-clean.webp" loading="lazy" decoding="async" alt="留声闪记 300DPI 胶片分享工坊真实界面" />
+          </div>
+          <div class="device-slab device-slab--dark device-slab--companion">
+            <img src="assets/ui/collection-clean.webp" loading="lazy" decoding="async" alt="留声闪记精选合集长图真实界面" />
           </div>
         </div>
-        <div class="float-layer float-layer--longcard" id="s4-float" aria-hidden="true">
-          <div class="fm-long-card">
-            <div class="fm-long-spine"></div>
-            <div class="fm-long-content">
-              <div class="fm-long-head">
-                <strong>精选 · 闪记合集长图</strong>
-                <span>04 条</span>
-              </div>
-              <p>01 · 周五下午三点去美术馆看现代设计展…</p>
-              <p>02 · 好的工具应该像书桌上一台老收音机…</p>
-              <p>03 · 雨后巷口飘来一阵刚磨好的咖啡香…</p>
-            </div>
-          </div>
+        <div class="float-layer float-layer--tearbar" id="s4-float" aria-hidden="true">
+          <img src="assets/skeuo/fg_04_tear_bar_lip.png" loading="lazy" alt="" class="skeuo-prop skeuo-prop--tearbar" />
         </div>
       </div>
 
-      <!-- Product 5: Pure Geometric Unbranded Dual Dials -->
+      <!-- Product 5: Real Watch Dial Faces ONLY (zero third-party watch lugs/crowns) + dark flywheel -->
       <div class="product-group" id="prod-5" aria-hidden="true">
-        <div class="ui-stage ui-stage--right" id="s5-product">
-          <div class="fm-watch-duo" aria-label="留声闪记圆形与方形极简表盘 UI 示意">
-            <div class="fm-dial fm-dial--round">
-              <svg viewBox="0 0 180 180" class="fm-dial-svg" aria-hidden="true">
-                <circle cx="90" cy="90" r="82" fill="#f5f2eb" stroke="#d0cbc0" stroke-width="2" />
-                <g stroke="#2a2d32" stroke-width="1.6" stroke-linecap="round">
-                  <line x1="90" y1="16" x2="90" y2="25" />
-                  <line x1="90" y1="155" x2="90" y2="164" />
-                  <line x1="16" y1="90" x2="25" y2="90" />
-                  <line x1="155" y1="90" x2="164" y2="90" />
-                </g>
-                <line x1="90" y1="90" x2="62" y2="54" stroke="#1c1e21" stroke-width="3.2" stroke-linecap="round" />
-                <line x1="90" y1="90" x2="128" y2="62" stroke="#1c1e21" stroke-width="2.2" stroke-linecap="round" />
-                <line x1="90" y1="98" x2="66" y2="128" stroke="#d83e26" stroke-width="1.8" stroke-linecap="round" />
-                <circle cx="90" cy="90" r="4" fill="#d83e26" />
-                <circle cx="122" cy="112" r="14" fill="#d83e26" />
-                <circle cx="122" cy="112" r="4.5" fill="#fffaf5" />
-              </svg>
-              <span class="fm-dial-cap">圆形极简指针表盘 · 一键秒录</span>
+        <div class="ui-stage ui-stage--dials" id="s5-product">
+          <figure class="medallion medallion--round">
+            <div class="medallion-ring medallion-ring--round">
+              <img src="assets/ui/dial-round-light.webp" loading="lazy" decoding="async" alt="留声闪记圆形极简指针表盘真实界面" />
             </div>
-
-            <div class="fm-dial fm-dial--square">
-              <div class="fm-sq-face">
-                <div class="fm-sq-top">
-                  <span>周三 25</span>
-                  <span class="fm-sq-brand">留声闪记</span>
-                </div>
-                <div class="fm-sq-time">09:41</div>
-                <div class="fm-sq-card">
-                  <span>● 下条提醒 15:00</span>
-                  <p>美术馆现代设计展</p>
-                </div>
-                <div class="fm-sq-slots">
-                  <span class="fm-slot fm-slot--rec">● 录音</span>
-                  <span class="fm-slot">06 条</span>
-                  <span class="fm-slot">已同步</span>
-                </div>
-              </div>
-              <span class="fm-dial-cap">方形三槽快录表盘 · 抬腕直达</span>
+            <figcaption>圆形极简指针表盘 · 一键秒录</figcaption>
+          </figure>
+          <figure class="medallion medallion--square">
+            <div class="medallion-ring medallion-ring--square">
+              <img src="assets/ui/dial-square-dark.webp" loading="lazy" decoding="async" alt="留声闪记方形三槽快录表盘真实界面" />
             </div>
-          </div>
+            <figcaption>方形三槽快录表盘 · 抬腕直达</figcaption>
+          </figure>
         </div>
-        <div class="float-layer float-layer--br" id="s5-float" aria-hidden="true">
-          <div class="float-chip float-chip--light">
-            <span class="float-chip__tag">MULTI-DEVICE SYNC</span>
-            <strong>手表 · 手机 · 平板 · 桌面端</strong>
-            <span>离线秒录，经系统云或标准 WebDAV 自动汇总</span>
-          </div>
+        <div class="float-layer float-layer--flywheel" id="s5-float" aria-hidden="true">
+          <img src="assets/skeuo/rotor_flywheel_disc_v2.webp" loading="lazy" alt="" class="skeuo-prop skeuo-prop--flywheel" id="s5-rotor" />
         </div>
       </div>
 
-      <!-- Product 6: 3-Tier Privacy Card Stack -->
+      <!-- Product 6: Real Tactile Skeuomorphic Privacy Archive Console (built with real GitHub skeuo textures & hardware) -->
       <div class="product-group" id="prod-6" aria-hidden="true">
-        <div class="ui-stage ui-stage--right" id="s6-product">
-          <div class="fm-vault-stack" aria-label="留声闪记三层隐私保护架构卡片">
-            <div class="fm-vault-card">
-              <div class="fm-v-head">
-                <span class="fm-v-tier">TIER 01 · LOCAL-FIRST</span>
-                <span class="fm-v-stat">100% 端侧</span>
+        <div class="ui-stage ui-stage--vault" id="s6-product">
+          <div class="skeuo-vault" aria-label="留声闪记本地优先隐私档案控制台">
+            <img src="assets/skeuo/fg_02_paperclip_steel.png" loading="lazy" alt="" class="vault-clip" aria-hidden="true" />
+            <div class="vault-plate">
+              <div class="vault-plate-top">
+                <span class="vault-led"><i></i>LOCAL-FIRST ARCHIVE</span>
+                <img src="assets/skeuo/piano_key_idle.png" loading="lazy" alt="" class="vault-stud" aria-hidden="true" />
               </div>
-              <h3>默认纯本机离线，零账号、零广告、零追踪</h3>
-              <p>原始录音、SenseVoice 端侧语音转写与全部卡片仅留在你的设备本地。</p>
-            </div>
-            <div class="fm-vault-card">
-              <div class="fm-v-head">
-                <span class="fm-v-tier">TIER 02 · YOUR CLOUD</span>
-                <span class="fm-v-stat">默认关闭</span>
+              <div class="vault-sheet">
+                <div class="vault-row">
+                  <span class="vault-tag">TIER 01</span>
+                  <div>
+                    <strong>默认 100% 本机离线</strong>
+                    <p>原始录音、SenseVoice 端侧转写与卡片全部留存本机，零账号、零广告、零追踪 SDK。</p>
+                  </div>
+                </div>
+                <div class="vault-row">
+                  <span class="vault-tag">TIER 02</span>
+                  <div>
+                    <strong>云同步直连你的个人网盘</strong>
+                    <p>默认关闭；开启后直连系统个人云或标准 WebDAV 私有云，绝不经开发者服务器中转。</p>
+                  </div>
+                </div>
+                <div class="vault-row">
+                  <span class="vault-tag">TIER 03</span>
+                  <div>
+                    <strong>.zip 保险箱随时带走 · 完整控制权</strong>
+                    <p>权限按需触发、日志自动脱敏，删除前需推满朱红安全滑杆杜绝误触。</p>
+                  </div>
+                </div>
               </div>
-              <h3>主动开启后直连你的个人云盘或 WebDAV</h3>
-              <p>直连系统个人云或任意标准 WebDAV 私有云，绝不经由开发者服务器中转留存。</p>
-            </div>
-            <div class="fm-vault-card">
-              <div class="fm-v-head">
-                <span class="fm-v-tier">TIER 03 · FULL CONTROL</span>
-                <span class="fm-v-stat">透明可控</span>
+              <img src="assets/skeuo/fg_04_tear_bar_lip.png" loading="lazy" alt="" class="vault-tearbar" aria-hidden="true" />
+              <div class="vault-slider-tray">
+                <img src="assets/skeuo/return_bar_orange.png" loading="lazy" alt="" class="vault-orange-bar" aria-hidden="true" />
+                <span>朱红物理防误删安全滑杆 · 数据完全由你掌控</span>
               </div>
-              <h3>.zip 保险箱随时带走，朱红滑杆防误删</h3>
-              <p>按需授权、诊断日志自动脱敏，支持完整导出备份或一键彻底清空。</p>
             </div>
-          </div>
-        </div>
-        <div class="float-layer float-layer--br" id="s6-float" aria-hidden="true">
-          <div class="float-chip">
-            <span class="float-chip__tag">ZERO SERVER RELAY</span>
-            <strong>0 账号 · 0 广告 · 0 追踪 SDK</strong>
-            <span>所有数据去向完全由你掌控</span>
           </div>
         </div>
       </div>
 
-      <!-- Product 7: Release Board -->
+      <!-- Product 7: Real hero-dark skeuomorphic card deck + release matrix -->
       <div class="product-group" id="prod-7" aria-hidden="true">
-        <div class="ui-stage ui-stage--right" id="s7-product">
+        <div class="ui-stage ui-stage--finale" id="s7-product">
+          <div class="device-slab device-slab--dark device-slab--finale-phone">
+            <img src="assets/ui/hero-dark-clean.webp" loading="lazy" decoding="async" alt="留声闪记暗色拟物语音卡片机真实界面" />
+          </div>
           <div class="fm-release-board" aria-label="留声闪记全生态公测版本总览">
             <div class="fm-rb-head">
               <span class="fm-brand fm-brand--dark"><i class="fm-dot"></i>留声闪记 FLASH MEMO</span>
-              <span class="fm-rb-pill">免费公测中 · 简 / 繁 / EN</span>
+              <span class="fm-rb-pill">免费公测 · 简 / 繁 / EN</span>
             </div>
             <div class="fm-rb-rows">
               <div class="fm-rb-row">
@@ -508,7 +339,7 @@
       <article class="copy-block copy-block--s3" id="copy-3" aria-hidden="true">
         <span class="beat-kicker">02 / BIG BANG</span>
         <h2 class="beat-headline">长句一键炸开，指尖点选重组灵感与标签。</h2>
-        <p class="beat-body">说完一大段话也不必费力挪光标删改。点击「大爆炸」瞬间拆成立体机械键帽词块，轻点就能提炼重点、设为标签或一键重组卡片（可直接点击画面中的词块体验）。</p>
+        <p class="beat-body">说完一大段话也不必费力挪光标删改。点击「大爆炸」瞬间拆成立体机械键帽词块，轻点就能提炼重点、设为标签或一键重组卡片。</p>
         <div class="beat-actions">
           <button type="button" class="inline-cta" data-open-modal="download-modal">下载体验大爆炸</button>
         </div>

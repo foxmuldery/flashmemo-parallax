@@ -34,6 +34,8 @@
   }
   const coverTitle = document.getElementById("cover-title-plane");
   const s1Mid = document.getElementById("s1-mid");
+  const s2Rotor = document.getElementById("s2-rotor");
+  const s5Rotor = document.getElementById("s5-rotor");
 
   const wipes = {};
   for (let i = 1; i <= TOTAL_SCENES - 1; i++) {
@@ -108,6 +110,13 @@
           if (img.loading === "lazy") img.loading = "eager";
           if (typeof img.decode === "function") img.decode().catch(() => {});
         }
+        const grp = prods[idx];
+        if (grp) {
+          grp.querySelectorAll("img").forEach((pImg) => {
+            if (pImg.loading === "lazy") pImg.loading = "eager";
+            if (typeof pImg.decode === "function") pImg.decode().catch(() => {});
+          });
+        }
       });
     [chapter - 1, chapter].forEach((wIdx) => {
       const w = wipes[wIdx];
@@ -173,6 +182,12 @@
       const dx = forceReduced ? 0 : px * -24;
       const pyShift = forceReduced ? 0 : py * -16;
       fl.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy + pyShift).toFixed(1)}px, 0)`;
+    }
+    if (idx === 2 && s2Rotor && !forceReduced) {
+      s2Rotor.style.transform = `rotate(${((k - 0.5) * 70).toFixed(1)}deg)`;
+    }
+    if (idx === 5 && s5Rotor && !forceReduced) {
+      s5Rotor.style.transform = `rotate(${((k - 0.5) * -90).toFixed(1)}deg)`;
     }
   }
 
@@ -520,7 +535,9 @@
       loader.classList.add("is-hidden-instant");
       currentP = targetP;
       render(currentP);
-      const visibleImgs = Array.from(document.querySelectorAll(".scene.is-active img, .wipe-layer")).filter(
+      const visibleImgs = Array.from(
+        document.querySelectorAll(".scene.is-active img, .product-group.is-visible img, .wipe-layer")
+      ).filter(
         (img) => window.getComputedStyle(img).visibility !== "hidden"
       );
       visibleImgs.forEach((img) => { if (img.loading === "lazy") img.loading = "eager"; });
