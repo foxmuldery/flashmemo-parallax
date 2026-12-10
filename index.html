@@ -153,12 +153,11 @@
     <!-- Interactive 360° Three.js 3D Stage (Real Skeuomorphic Flash Memo Instruments) -->
     <canvas id="stage-3d-canvas" class="stage-3d-canvas" aria-label="留声闪记 3D 可拖拽互动拟物模型"></canvas>
 
-    <!-- Minimal 3D interaction bar (drag cue + per-chapter live 3D animation + cover shell toggle + reset view) -->
-    <div id="hud-3d" class="hud-3d" aria-label="3D 互动与视角控制">
-      <span class="hud-3d__hint">↻ 360° 拖拽</span>
-      <button type="button" id="btn-chapter-action" class="hud-3d__btn hud-3d__btn--primary">● 模拟按键秒录</button>
+    <!-- Ultra-minimal 3D drag hint & cover shell toggle -->
+    <div id="hud-3d" class="hud-3d" aria-label="3D 视角控制">
+      <span class="hud-3d__hint">↻ 360° 拖拽旋转</span>
       <button type="button" id="btn-theme-toggle" class="hud-3d__btn" aria-pressed="false">切换暗色机身</button>
-      <button type="button" id="btn-reset-3d" class="hud-3d__btn">复位</button>
+      <button type="button" id="btn-reset-3d" class="hud-3d__btn is-hidden">复位视角</button>
     </div>
 
     <!-- Subtle opening scroll cue -->

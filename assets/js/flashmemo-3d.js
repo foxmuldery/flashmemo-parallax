@@ -329,7 +329,7 @@ function createContactShadowTex() {
   return new THREE.CanvasTexture(c);
 }
 
-export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
+export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
@@ -827,60 +827,14 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
   chapterGroups[7].add(ch7Dark);
   chapterGroups[7].add(ch7Light);
 
-  // --- Per-Chapter Interactive Micro-Animation States ---
-  const anim = {
-    ch1PulseT: 0,       // >0 when recording pulse active
-    ch2Feed: false,     // paper ribbon extended toggle
-    ch2FeedVal: 0,
-    ch2KnobBonus: 0,
-    ch3CycleTime: -1,   // -1 = idle; 0..2.65s = full charge -> radial explosion -> zero-G hang -> magnetic reassemble -> lock-in
-    ch4Swapped: false,  // Workshop vs Collection Long-Image swap
-    ch4SwapVal: 0,
-    ch5PulseT: 0,       // Wrist-raise flash record & sync pulse
-    ch5SpinBonus: 0,
-    ch6Slid: false,     // Vermilion safety-slider pushed to right
-    ch6SlideVal: 0,
-    ch7WhiteFront: false, // White vs Black lead swap
-    ch7SwapVal: 0,
-  };
+  // Optional tap-to-replay override for Chapter 3 Big Bang (otherwise 100% scroll-driven!)
+  let ch3TapCycleTime = -1;
+  let lastNotifiedDragged = false;
 
-  function getChapterActionLabel(chapter) {
-    switch (chapter) {
-      case 1: return '● 模拟按键秒录';
-      case 2: return anim.ch2Feed ? '↩ 收回热敏纸带' : '▶ 吐纸录音演示';
-      case 3: return anim.ch3CycleTime >= 0 ? '✦ 爆裂重组中…' : '✦ 触发大爆炸';
-      case 4: return anim.ch4Swapped ? '⇄ 切回胶片工坊' : '⇄ 聚焦合集长图';
-      case 5: return '● 模拟抬腕闪录';
-      case 6: return anim.ch6Slid ? '↩ 复位安全滑杆' : '⇢ 推满朱红滑杆';
-      case 7: return anim.ch7WhiteFront ? '⇄ 暗色机居前' : '⇄ 白色机居前';
-      default: return '▶ 互动演示';
-    }
-  }
-
-  function triggerChapterAction(chapter = currentChapter) {
-    if (chapter === 1) {
-      anim.ch1PulseT = 1.0;
-      targetPitch = 0.14;
-      setTimeout(() => { targetPitch = 0; }, 220);
-    } else if (chapter === 2) {
-      anim.ch2Feed = !anim.ch2Feed;
-      anim.ch2KnobBonus += Math.PI * 0.65;
-    } else if (chapter === 3) {
-      // Restart full 2.65s explosion -> hang -> magnetic reassembly cycle!
-      anim.ch3CycleTime = 0.0;
-    } else if (chapter === 4) {
-      anim.ch4Swapped = !anim.ch4Swapped;
-    } else if (chapter === 5) {
-      anim.ch5PulseT = 1.0;
-      anim.ch5SpinBonus += Math.PI * 1.8;
-    } else if (chapter === 6) {
-      anim.ch6Slid = !anim.ch6Slid;
-    } else if (chapter === 7) {
-      anim.ch7WhiteFront = !anim.ch7WhiteFront;
-    }
-    if (typeof onActionStateChange === 'function') {
-      onActionStateChange(chapter, getChapterActionLabel(chapter));
-    }
+  function notifyDragged(isOffset) {
+    if (isOffset === lastNotifiedDragged) return;
+    lastNotifiedDragged = isOffset;
+    if (typeof onDragStateChange === 'function') onDragStateChange(isOffset);
   }
 
   // --- 360° Interactive Drag + Tap-to-Interact ---
@@ -940,6 +894,7 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
     lastY = e.clientY;
     targetYaw += dx * 0.011;
     targetPitch = Math.max(-0.55, Math.min(0.55, targetPitch + dy * 0.008));
+    notifyDragged(Math.abs(targetYaw) > 0.08 || Math.abs(targetPitch) > 0.06);
   });
 
   function endDrag(e) {
@@ -949,8 +904,9 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
     activePointerId = null;
     dragLockedHorizontal = false;
     canvas.classList.remove('is-dragging');
-    if (wasQuickTap && currentOpacity > 0.5) {
-      triggerChapterAction(currentChapter);
+    // Tapping Chapter 3 device directly replays the full blast -> hang -> gather cycle on demand
+    if (wasQuickTap && currentChapter === 3 && currentOpacity > 0.5) {
+      ch3TapCycleTime = 0.0;
     }
   }
   canvas.addEventListener('pointerup', endDrag);
@@ -971,6 +927,7 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
   function resetRotation() {
     targetYaw = 0;
     targetPitch = 0;
+    notifyDragged(false);
   }
 
   function resize(w, h) {
@@ -985,15 +942,19 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
   }
 
   function lerpV(a, b, t) { return a + (b - a) * t; }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function smoothstep(a, b, v) {
+    const t = clamp01((v - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  }
 
   function setChapterState(chapter, localK, opacity, pointerX = 0, pointerY = 0, isReduced = false) {
     if (chapter !== currentChapter) {
       currentChapter = chapter;
       targetYaw = 0;
       targetPitch = 0;
-      if (typeof onActionStateChange === 'function') {
-        onActionStateChange(chapter, getChapterActionLabel(chapter));
-      }
+      ch3TapCycleTime = -1;
+      notifyDragged(false);
     }
     currentOpacity = opacity;
 
@@ -1059,82 +1020,81 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
     stageRoot.rotation.x = defaultAngleX + dragPitch + hoverPitch;
     stageRoot.position.y += idleFloatY;
 
-    // --- Animate each chapter's interactive 3D micro-animation ---
-    // Chapter 1: Recording acoustic pulse ring
-    if (anim.ch1PulseT > 0.005) {
-      anim.ch1PulseT = Math.max(0, anim.ch1PulseT - 0.022);
-      const p = 1 - anim.ch1PulseT;
-      ch1Pulse.scale.setScalar(1 + p * 2.4);
-      ch1Pulse.material.opacity = (1 - p) * 0.85;
+    // =========================================================================
+    // 100% SCROLL-DRIVEN AUTOMATIC 3D ANIMATIONS ACROSS ALL 7 CHAPTERS
+    // =========================================================================
+
+    // Chapter 1 (Cover): Subtle living vermilion recording ripple as you begin scrolling
+    if (chapter === 1 && !isReduced) {
+      const wave = (timeSec * 0.65 + localK * 2.2) % 1;
+      ch1Pulse.scale.setScalar(0.9 + wave * 2.0);
+      ch1Pulse.material.opacity = (1 - wave) * 0.55;
     } else {
       ch1Pulse.material.opacity = 0;
     }
 
-    // Chapter 2: Live thermal paper ribbon feed + spinning tone dial + red pulse
-    anim.ch2FeedVal += ((anim.ch2Feed ? 1 : 0) - anim.ch2FeedVal) * 0.1;
-    paperSlip.position.y = 1.96 + anim.ch2FeedVal * 0.56 + (isReduced ? 0 : Math.sin(timeSec * 1.6) * 0.025);
-    paperSlip.rotation.x = -0.10 - anim.ch2FeedVal * 0.16;
-    ch2Knob.rotation.z += ((-localK * 1.6 - dragYaw * 1.4 - anim.ch2KnobBonus) - ch2Knob.rotation.z) * 0.12;
-    if (anim.ch2FeedVal > 0.08) {
-      const wave = (timeSec * 1.8) % 1;
-      ch2Pulse.scale.setScalar(1 + wave * 1.6);
-      ch2Pulse.material.opacity = (1 - wave) * 0.72 * anim.ch2FeedVal;
+    // Chapter 2 (Core Capture): Scroll smoothly feeds the printed 3D thermal paper strip OUT of the top slot + spins silver tone dial!
+    const feedProgress = isReduced ? 0.55 : smoothstep(0.08, 0.84, localK);
+    paperSlip.position.y = 1.90 + feedProgress * 0.68 + (isReduced ? 0 : Math.sin(timeSec * 1.6) * 0.02);
+    paperSlip.rotation.x = -0.08 - feedProgress * 0.18;
+    ch2Knob.rotation.z = -localK * Math.PI * 1.4 - dragYaw * 1.4;
+    if (chapter === 2 && !isReduced) {
+      const wave = (timeSec * 1.35) % 1;
+      ch2Pulse.scale.setScalar(0.9 + wave * 1.7);
+      ch2Pulse.material.opacity = (1 - wave) * 0.65 * Math.min(1, 0.25 + feedProgress);
     } else {
       ch2Pulse.material.opacity = 0;
     }
 
-    // Chapter 3: Full choreographed Big Bang cycle (charge -> blast from center -> zero-G hang -> magnetic reassemble -> lock-in)
-    if (anim.ch3CycleTime >= 0) {
-      const t = anim.ch3CycleTime;
-      const T_CHARGE = 0.14;
-      const T_BLAST_END = 0.62;
-      const T_HANG_END = 1.58;
-      const T_GATHER_END = 2.26;
-      const T_DONE = 2.65;
+    // Chapter 3 (Big Bang): Scroll progress localK (0 -> 1) drives the COMPLETE 5-phase explosion -> zero-G hang -> magnetic reassembly!
+    {
+      const cycleU = ch3TapCycleTime >= 0
+        ? clamp01(ch3TapCycleTime / 2.65)
+        : (isReduced ? 0.48 : clamp01(localK));
 
-      // Device recoil & rebound
-      if (t < T_CHARGE) {
-        const u = t / T_CHARGE;
-        ch3Device.position.z = -0.16 * u;
-        ch3Device.scale.setScalar(1 - 0.035 * u);
-      } else if (t < T_BLAST_END) {
-        const u = (t - T_CHARGE) / (T_BLAST_END - T_CHARGE);
-        const kick = Math.sin(u * Math.PI);
-        ch3Device.position.z = -0.22 * (1 - u);
-        ch3Device.scale.setScalar(1 + 0.025 * kick);
-      } else if (t >= T_GATHER_END) {
-        const u = Math.min(1, (t - T_GATHER_END) / (T_DONE - T_GATHER_END));
+      const U_CHARGE = 0.10;
+      const U_BLAST_END = 0.34;
+      const U_HANG_END = 0.68;
+      const U_GATHER_END = 0.90;
+
+      if (cycleU < U_CHARGE) {
+        const u = cycleU / U_CHARGE;
+        ch3Device.position.z = -0.14 * u;
+        ch3Device.scale.setScalar(1 - 0.03 * u);
+      } else if (cycleU < U_BLAST_END) {
+        const u = (cycleU - U_CHARGE) / (U_BLAST_END - U_CHARGE);
+        ch3Device.position.z = -0.20 * (1 - u);
+        ch3Device.scale.setScalar(1 + 0.022 * Math.sin(u * Math.PI));
+      } else if (cycleU >= U_GATHER_END) {
+        const u = (cycleU - U_GATHER_END) / (1 - U_GATHER_END);
         const rebound = Math.sin(u * Math.PI) * (1 - u);
-        ch3Device.position.z = 0.08 * rebound;
-        ch3Device.scale.setScalar(1 + 0.03 * rebound);
+        ch3Device.position.z = 0.07 * rebound;
+        ch3Device.scale.setScalar(1 + 0.028 * rebound);
       } else {
-        ch3Device.position.z *= 0.85;
+        ch3Device.position.z = 0;
         ch3Device.scale.setScalar(1);
       }
 
-      // Shockwave rings at blast instant
-      if (t >= T_CHARGE && t < 0.85) {
-        const u = (t - T_CHARGE) / (0.85 - T_CHARGE);
+      if (cycleU >= U_CHARGE && cycleU < 0.44) {
+        const u = (cycleU - U_CHARGE) / (0.44 - U_CHARGE);
         const e = 1 - Math.pow(1 - u, 3);
-        ch3BlastRing.scale.setScalar(0.3 + e * 5.2);
-        ch3BlastRing.material.opacity = (1 - u) * 0.92;
-        ch3HaloRing.scale.setScalar(0.2 + e * 4.0);
-        ch3HaloRing.material.opacity = (1 - u) * 0.65;
+        ch3BlastRing.scale.setScalar(0.3 + e * 5.0);
+        ch3BlastRing.material.opacity = (1 - u) * 0.88;
+        ch3HaloRing.scale.setScalar(0.2 + e * 3.8);
+        ch3HaloRing.material.opacity = (1 - u) * 0.6;
       } else {
         ch3BlastRing.material.opacity = 0;
         ch3HaloRing.material.opacity = 0;
       }
 
-      // Confirmation lock-in ring on reassembly
-      if (t >= T_GATHER_END && t < T_DONE) {
-        const u = (t - T_GATHER_END) / (T_DONE - T_GATHER_END);
-        ch3LockRing.scale.setScalar(0.4 + u * 2.8);
-        ch3LockRing.material.opacity = (1 - u) * 0.85;
+      if (cycleU >= U_GATHER_END) {
+        const u = (cycleU - U_GATHER_END) / (1 - U_GATHER_END);
+        ch3LockRing.scale.setScalar(0.4 + u * 2.6);
+        ch3LockRing.material.opacity = (1 - u) * 0.82;
       } else {
         ch3LockRing.material.opacity = 0;
       }
 
-      // 12 3D word-keycaps: pull into blast center -> explode radially outward -> float in zero-G -> magnetically snap back!
       ch3Parts.forEach((p, idx) => {
         const bx = BLAST_CENTER[0];
         const by = BLAST_CENTER[1];
@@ -1143,127 +1103,79 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
         const ey = by + Math.sin(p.angle) * p.rad * 0.72;
         const ez = bz + p.zOut;
 
-        p.mesh.visible = true;
-
-        if (t < T_CHARGE) {
-          // Pull ambient pieces rapidly into blast center to charge
-          const u = t / T_CHARGE;
-          if (p.ambient) {
-            p.mesh.position.set(lerpV(p.ambient[0], bx, u), lerpV(p.ambient[1], by, u), lerpV(p.ambient[2], bz, u));
-            p.mesh.scale.setScalar(lerpV(1, 0.35, u));
-          } else {
-            p.mesh.position.set(bx, by, bz);
-            p.mesh.scale.setScalar(0.05 + u * 0.25);
-          }
+        if (cycleU < U_CHARGE) {
+          const u = cycleU / U_CHARGE;
+          p.mesh.visible = u > 0.15;
+          p.mesh.position.set(bx, by, bz);
+          p.mesh.scale.setScalar(0.08 + u * 0.24);
           p.mesh.rotation.set(0, 0, 0);
-        } else if (t < T_BLAST_END) {
-          // Explosive radial burst out from blast center!
-          const u = (t - T_CHARGE) / (T_BLAST_END - T_CHARGE);
+        } else if (cycleU < U_BLAST_END) {
+          const u = (cycleU - U_CHARGE) / (U_BLAST_END - U_CHARGE);
           const e = 1 - Math.pow(1 - u, 3);
-          p.mesh.position.set(lerpV(bx, ex, e), lerpV(by, ey, e), lerpV(bz, ez, e));
-          p.mesh.scale.setScalar(lerpV(0.25, 1.06, e));
-          p.mesh.rotation.set(p.spin[0] * e * 0.65, p.spin[1] * e * 0.65, p.spin[2] * e * 0.55);
-        } else if (t < T_HANG_END) {
-          // Slow-motion zero-G apex drift so user can admire the exploded 3D keycaps
-          const u = (t - T_BLAST_END) / (T_HANG_END - T_BLAST_END);
-          const drift = Math.sin(u * Math.PI);
-          const bob = Math.sin(timeSec * 3.2 + idx) * 0.06;
-          p.mesh.position.set(
-            ex + Math.cos(p.angle) * 0.14 * drift,
-            ey + Math.sin(p.angle) * 0.14 * drift + bob,
-            ez + 0.12 * drift
-          );
-          p.mesh.scale.setScalar(1.04 + 0.04 * drift);
-          p.mesh.rotation.set(
-            p.spin[0] * (0.65 + u * 0.25),
-            p.spin[1] * (0.65 + u * 0.25),
-            p.spin[2] * (0.55 + u * 0.20)
-          );
-        } else if (t < T_GATHER_END) {
-          // Magnetic implosion / reassembly back into blast center!
-          const u = (t - T_HANG_END) / (T_GATHER_END - T_HANG_END);
-          const e = u * u * (2.6 * u - 1.6); // subtle magnetic anticipation + fast snap
-          const c = Math.max(-0.08, Math.min(1, e));
-          p.mesh.position.set(lerpV(ex, bx, c), lerpV(ey, by, c), lerpV(ez, bz, c));
-          p.mesh.scale.setScalar(lerpV(1.04, 0.18, Math.max(0, c)));
-          p.mesh.rotation.set(
-            p.spin[0] * 0.9 * (1 - Math.max(0, c)),
-            p.spin[1] * 0.9 * (1 - Math.max(0, c)),
-            p.spin[2] * 0.75 * (1 - Math.max(0, c))
-          );
-        } else {
-          // Return ambient 3 signature keycaps cleanly to their gentle resting orbit; hide inner pieces
-          const u = Math.min(1, (t - T_GATHER_END) / (T_DONE - T_GATHER_END));
-          const e = 1 - Math.pow(1 - u, 3);
-          if (p.ambient) {
-            p.mesh.position.set(lerpV(bx, p.ambient[0], e), lerpV(by, p.ambient[1], e), lerpV(bz, p.ambient[2], e));
-            p.mesh.scale.setScalar(lerpV(0.2, 1.0, e));
-            p.mesh.rotation.set(0.1 * e, -0.18 * e, (idx % 2 === 0 ? -0.12 : 0.12) * e);
-          } else {
-            p.mesh.visible = false;
-          }
-        }
-      });
-    } else {
-      // Calm resting state on Chapter 3
-      ch3Device.position.z = 0;
-      ch3Device.scale.setScalar(1);
-      ch3BlastRing.material.opacity = 0;
-      ch3HaloRing.material.opacity = 0;
-      ch3LockRing.material.opacity = 0;
-      ch3Parts.forEach((p, idx) => {
-        if (p.ambient) {
-          const bob = isReduced ? 0 : Math.sin(timeSec * (1.6 + idx * 0.25) + idx) * 0.055;
           p.mesh.visible = true;
-          p.mesh.position.set(p.ambient[0], p.ambient[1] + bob, p.ambient[2]);
-          p.mesh.scale.setScalar(1);
-          p.mesh.rotation.set(0.1, idx === 2 ? 0.2 : -0.2, idx === 1 ? 0.14 : -0.12);
+          p.mesh.position.set(lerpV(bx, ex, e), lerpV(by, ey, e), lerpV(bz, ez, e));
+          p.mesh.scale.setScalar(lerpV(0.26, 1.04, e));
+          p.mesh.rotation.set(p.spin[0] * e, p.spin[1] * e, p.spin[2] * e);
+        } else if (cycleU < U_HANG_END) {
+          const u = (cycleU - U_BLAST_END) / (U_HANG_END - U_BLAST_END);
+          const drift = Math.sin(u * Math.PI);
+          const bob = isReduced ? 0 : Math.sin(timeSec * 2.4 + idx) * 0.05;
+          p.mesh.visible = true;
+          p.mesh.position.set(
+            ex + Math.cos(p.angle) * 0.12 * drift,
+            ey + Math.sin(p.angle) * 0.10 * drift + bob,
+            ez + 0.10 * drift
+          );
+          p.mesh.scale.setScalar(1.03 + 0.03 * drift);
+          p.mesh.rotation.set(p.spin[0] * (1 + u * 0.12), p.spin[1] * (1 + u * 0.12), p.spin[2] * (1 + u * 0.1));
+        } else if (cycleU < U_GATHER_END) {
+          const u = (cycleU - U_HANG_END) / (U_GATHER_END - U_HANG_END);
+          const e = u * u * (2.5 * u - 1.5);
+          const c = Math.max(-0.06, Math.min(1, e));
+          p.mesh.visible = true;
+          p.mesh.position.set(lerpV(ex, bx, c), lerpV(ey, by, c), lerpV(ez, bz, c));
+          p.mesh.scale.setScalar(lerpV(1.03, 0.16, Math.max(0, c)));
+          p.mesh.rotation.set(p.spin[0] * (1 - Math.max(0, c)), p.spin[1] * (1 - Math.max(0, c)), p.spin[2] * (1 - Math.max(0, c)));
         } else {
           p.mesh.visible = false;
         }
       });
     }
 
-    // Chapter 4: Silky 3D orbital cross-swap between Workshop & Collection Long-Image
-    anim.ch4SwapVal += ((anim.ch4Swapped ? 1 : 0) - anim.ch4SwapVal) * 0.11;
-    const s4 = anim.ch4SwapVal;
-    ch4Workshop.position.set(lerpV(-1.08, 1.08, s4), lerpV(0.04, -0.04, s4), lerpV(0.18, -0.14, s4) - Math.sin(s4 * Math.PI) * 0.45);
-    ch4Workshop.rotation.y = lerpV(0.14, -0.16, s4);
-    ch4Collection.position.set(lerpV(1.08, -1.08, s4), lerpV(-0.04, 0.04, s4), lerpV(-0.14, 0.18, s4) + Math.sin(s4 * Math.PI) * 0.45);
-    ch4Collection.rotation.y = lerpV(-0.14, 0.16, s4);
+    // Chapter 4 (Film Workshop): Scroll smoothly shifts spotlight from 300DPI Film Workshop -> Collection Long-Image!
+    const s4 = isReduced ? 0 : smoothstep(0.32, 0.72, localK);
+    ch4Workshop.position.set(lerpV(-1.08, -1.04, s4), lerpV(0.06, -0.05, s4), lerpV(0.24, -0.18, s4));
+    ch4Workshop.rotation.y = lerpV(0.16, 0.06, s4);
+    ch4Collection.position.set(lerpV(1.08, 1.04, s4), lerpV(-0.05, 0.06, s4), lerpV(-0.18, 0.24, s4));
+    ch4Collection.rotation.y = lerpV(-0.06, -0.16, s4);
 
-    // Chapter 5: Wrist-raise tilt + REC pulse + flywheel spin + sync pulse
-    if (anim.ch5PulseT > 0.005) {
-      anim.ch5PulseT = Math.max(0, anim.ch5PulseT - 0.016);
-      const p = 1 - anim.ch5PulseT;
-      const lift = Math.sin(p * Math.PI);
-      ch5Round.rotation.x = -lift * 0.24;
-      ch5Sq.rotation.x = -lift * 0.24;
-      ch5RecPulse.scale.setScalar(1 + p * 2.2);
-      ch5RecPulse.material.opacity = (1 - p) * 0.85;
-      const sp = Math.max(0, (p - 0.25) / 0.75);
-      ch5SyncPulse.scale.setScalar(1 + sp * 1.9);
-      ch5SyncPulse.material.opacity = sp > 0 ? (1 - sp) * 0.8 : 0;
+    // Chapter 5 (Watch & Ecosystem): Scroll performs smooth wrist-raise tilt + REC ripple + flywheel spin + sync ripple!
+    const lift = isReduced ? 0 : Math.sin(clamp01(localK) * Math.PI);
+    ch5Round.rotation.x = -lift * 0.20;
+    ch5Sq.rotation.x = -lift * 0.20;
+    ch5Flywheel.rotation.z = localK * Math.PI * 2.2 + dragYaw * 1.5;
+    if (chapter === 5 && !isReduced) {
+      const recW = (timeSec * 0.9 + localK * 1.6) % 1;
+      ch5RecPulse.scale.setScalar(0.9 + recW * 2.0);
+      ch5RecPulse.material.opacity = (1 - recW) * 0.78;
+      const syncW = (timeSec * 0.9 + localK * 1.6 + 0.45) % 1;
+      ch5SyncPulse.scale.setScalar(0.9 + syncW * 1.7);
+      ch5SyncPulse.material.opacity = (1 - syncW) * 0.65;
     } else {
-      ch5Round.rotation.x *= 0.85;
-      ch5Sq.rotation.x *= 0.85;
       ch5RecPulse.material.opacity = 0;
       ch5SyncPulse.material.opacity = 0;
     }
-    ch5Flywheel.rotation.z += ((localK * 2.2 + dragYaw * 1.5 + anim.ch5SpinBonus) - ch5Flywheel.rotation.z) * 0.12;
 
-    // Chapter 6: Interactive vermilion anti-accidental-delete safety slider!
-    anim.ch6SlideVal += ((anim.ch6Slid ? 1 : 0) - anim.ch6SlideVal) * 0.12;
-    const idleNudge = (!anim.ch6Slid && !isReduced) ? Math.max(0, Math.sin(timeSec * 1.3)) * 0.16 : 0;
-    barMesh.position.x = lerpV(-0.92, 0.92, anim.ch6SlideVal) + idleNudge;
+    // Chapter 6 (Privacy Vault): Scroll 1:1 physically pushes the 3D vermilion safety-slide bar from left to right!
+    const slideP = isReduced ? 0.5 : smoothstep(0.14, 0.84, localK);
+    barMesh.position.x = lerpV(-0.92, 0.92, slideP);
 
-    // Chapter 7: Clearly separated Black & White decks with smooth 3D front-focus swap!
-    anim.ch7SwapVal += ((anim.ch7WhiteFront ? 1 : 0) - anim.ch7SwapVal) * 0.11;
-    const s7 = anim.ch7SwapVal;
-    ch7Dark.position.set(lerpV(-1.16, 1.16, s7), lerpV(0.04, -0.04, s7), lerpV(0.16, -0.10, s7) - Math.sin(s7 * Math.PI) * 0.45);
-    ch7Dark.rotation.y = lerpV(0.14, -0.16, s7);
-    ch7Light.position.set(lerpV(1.16, -1.16, s7), lerpV(-0.02, 0.04, s7), lerpV(0.04, 0.22, s7) + Math.sin(s7 * Math.PI) * 0.45);
-    ch7Light.rotation.y = lerpV(-0.14, 0.14, s7);
+    // Chapter 7 (Download Finale): Black & White machines smoothly fan open side-by-side with gentle counter-orbit!
+    const s7 = isReduced ? 0.5 : smoothstep(0.15, 0.85, localK);
+    ch7Dark.position.set(-1.16, lerpV(0.06, -0.02, s7), lerpV(0.18, -0.06, s7));
+    ch7Dark.rotation.y = lerpV(0.18, 0.08, s7);
+    ch7Light.position.set(1.16, lerpV(-0.04, 0.06, s7), lerpV(-0.06, 0.22, s7));
+    ch7Light.rotation.y = lerpV(-0.08, -0.18, s7);
 
     shadowPlane.visible = chapter !== 6;
     shadowPlane.position.y = chapter === 5 ? -1.95 : -2.28;
@@ -1272,14 +1184,9 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
 
   function renderFrame(dtSec = 0.016) {
     timeSec += dtSec;
-    if (anim.ch3CycleTime >= 0) {
-      anim.ch3CycleTime += dtSec;
-      if (anim.ch3CycleTime >= 2.65) {
-        anim.ch3CycleTime = -1;
-        if (typeof onActionStateChange === 'function' && currentChapter === 3) {
-          onActionStateChange(3, getChapterActionLabel(3));
-        }
-      }
+    if (ch3TapCycleTime >= 0) {
+      ch3TapCycleTime += dtSec;
+      if (ch3TapCycleTime >= 2.65) ch3TapCycleTime = -1;
     }
     if (currentOpacity > 0.01) {
       renderer.render(scene, camera);
@@ -1296,8 +1203,6 @@ export function createFlashMemo3D({ canvas, onReady, onActionStateChange }) {
     renderFrame,
     setCoverTheme,
     resetRotation,
-    triggerChapterAction,
-    getChapterActionLabel,
     readyPromise,
   };
 }
