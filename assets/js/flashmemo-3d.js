@@ -280,48 +280,49 @@ function createPrivacySpecTexture(paperImg, maxAniso) {
   return tex;
 }
 
-// True 3D sculpted spherical-dish mechanical keyboard keycap geometry (tapered skirt + rounded superellipse + concave finger dish!)
-function createSculptedKeycapGeometry(size = 0.56, height = 0.28) {
+// Refined low-profile sculpted 3D mechanical keycap geometry (supports 1.0u square & 1.25u+ rectangular keys, slim chamfered skirt + delicate concave dish)
+function createSculptedKeycapGeometry(width = 0.44, length = 0.42, height = 0.14) {
   const geo = new THREE.BufferGeometry();
-  const baseHalf = size * 0.5;
-  const topHalf = size * 0.375;
-  const ringSteps = 10; // vertical profile slices from bottom skirt up to top lip
-  const radialSegs = 40; // smooth perimeter around rounded square
-  const dishRings = 5;  // concentric rings across the concave top dish
+  const baseHW = width * 0.5;
+  const baseHL = length * 0.5;
+  const topHW = width * 0.415;
+  const topHL = length * 0.405;
+  const ringSteps = 10;
+  const radialSegs = 44;
+  const dishRings = 5;
 
-  function roundedSquarePoint(angle, halfSize, cornerFrac) {
-    // Superellipse-blended rounded square (n=5.2 gives authentic molded PBT keycap corners)
+  function roundedRectPoint(angle, hw, hl, cornerSharpness) {
     const ca = Math.cos(angle);
     const sa = Math.sin(angle);
-    const n = 5.0 - cornerFrac * 1.4;
-    const p = 2 / n;
-    const x = Math.sign(ca) * Math.pow(Math.abs(ca), p) * halfSize;
-    const y = Math.sign(sa) * Math.pow(Math.abs(sa), p) * halfSize;
-    return [x, y];
+    const p = 2 / cornerSharpness;
+    return [
+      Math.sign(ca) * Math.pow(Math.abs(ca), p) * hw,
+      Math.sign(sa) * Math.pow(Math.abs(sa), p) * hl,
+    ];
   }
 
   const positions = [];
   const uvs = [];
   const indices = [];
 
-  // 1. Skirt rings (from bottom z = -height*0.42 up to top collar z = +height*0.58)
-  const zBottom = -height * 0.42;
-  const zTop = height * 0.58;
+  const zBottom = -height * 0.44;
+  const zTop = height * 0.56;
+
+  // 1. Sleek tapered low-profile skirt with crisp upper chamfer
   for (let r = 0; r <= ringSteps; r++) {
-    const t = r / ringSteps; // 0 = bottom flare, 1 = top shoulder
-    // Classic SA / Braun molded keycap silhouette: slight flare at bottom, smooth inward taper, soft rounded top shoulder
-    const shoulder = t > 0.84 ? Math.sin(((t - 0.84) / 0.16) * (Math.PI / 2)) * 0.045 : 0;
-    const taper = Math.pow(t, 0.82);
-    const half = baseHalf + (topHalf - baseHalf) * taper - shoulder * size;
+    const t = r / ringSteps;
+    const shoulder = t > 0.85 ? Math.sin(((t - 0.85) / 0.15) * (Math.PI / 2)) * 0.028 : 0;
+    const taper = Math.pow(t, 0.88);
+    const hw = baseHW + (topHW - baseHW) * taper - shoulder * width;
+    const hl = baseHL + (topHL - baseHL) * taper - shoulder * length;
     const z = zBottom + (zTop - zBottom) * (t < 0.88 ? t : 0.88 + Math.sin(((t - 0.88) / 0.12) * (Math.PI / 2)) * 0.12);
-    const cornerFrac = 0.25 + 0.35 * t;
+    const n = 5.8 - 1.2 * t;
 
     for (let s = 0; s <= radialSegs; s++) {
       const a = (s / radialSegs) * Math.PI * 2;
-      const [x, y] = roundedSquarePoint(a, half, cornerFrac);
+      const [x, y] = roundedRectPoint(a, hw, hl, n);
       positions.push(x, y, z);
-      // Map UVs so skirt uses outer edge of keycap texture
-      uvs.push(0.5 + (x / (baseHalf * 2.15)), 0.5 + (y / (baseHalf * 2.15)));
+      uvs.push(0.5 + x / (baseHW * 2.1), 0.5 + y / (baseHL * 2.1));
     }
   }
 
@@ -336,27 +337,26 @@ function createSculptedKeycapGeometry(size = 0.56, height = 0.28) {
     }
   }
 
-  // 2. Concave spherical finger-dish top surface (curves gently downward toward center!)
+  // 2. Delicate concave spherical finger-dish top
   const dishStartIdx = positions.length / 3;
-  const dishOuterHalf = topHalf - 0.045 * size;
-  const dishDepth = height * 0.19;
+  const dishHW = topHW - 0.028 * width;
+  const dishHL = topHL - 0.028 * length;
+  const dishDepth = height * 0.17;
 
   for (let dr = 0; dr <= dishRings; dr++) {
-    const u = dr / dishRings; // 0 = outer rim, 1 = center
+    const u = dr / dishRings;
     const f = 1 - u;
-    const half = dishOuterHalf * f;
-    // Smooth parabolic/spherical finger depression
+    const hw = dishHW * f;
+    const hl = dishHL * f;
     const z = zTop - dishDepth * (1 - f * f);
     for (let s = 0; s <= radialSegs; s++) {
       const a = (s / radialSegs) * Math.PI * 2;
-      const [x, y] = roundedSquarePoint(a, half, 0.6);
+      const [x, y] = roundedRectPoint(a, hw, hl, 4.6);
       positions.push(x, y, z);
-      // Clean planar UV on the concave dish so Chinese legend maps 100% distortion-free
-      uvs.push(0.5 + x / (dishOuterHalf * 2.08), 0.5 + y / (dishOuterHalf * 2.08));
+      uvs.push(0.5 + x / (dishHW * 2.06), 0.5 + y / (dishHL * 2.06));
     }
   }
 
-  // Connect top skirt ring to dish outer ring
   const topSkirtStart = ringSteps * stride;
   for (let s = 0; s < radialSegs; s++) {
     const a = topSkirtStart + s;
@@ -375,9 +375,9 @@ function createSculptedKeycapGeometry(size = 0.56, height = 0.28) {
     }
   }
 
-  // 3. Bottom recess cap (so tumbling keycaps look hollow-molded underneath, never open!)
+  // 3. Recessed bottom base cap
   const botCenterIdx = positions.length / 3;
-  positions.push(0, 0, zBottom + height * 0.08);
+  positions.push(0, 0, zBottom + height * 0.12);
   uvs.push(0.5, 0.5);
   for (let s = 0; s < radialSegs; s++) {
     indices.push(botCenterIdx, s + 1, s);
@@ -387,48 +387,66 @@ function createSculptedKeycapGeometry(size = 0.56, height = 0.28) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  return { geo, dishOuterHalf, zTop, dishDepth };
+  return { geo, dishHW, dishHL, zTop, dishDepth };
 }
 
-function createSculptedKeycapTopTexture(label, isOrange, maxAniso) {
+// Crisp high-DPI legend texture matched to our exact Orange & Brushed Silver-Grey palette
+function createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso) {
+  const w = Math.round(512 * aspect);
+  const h = 512;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext('2d');
 
-  // Authentic matte PBT / ceramic keycap base with subtle concave finger-dish lighting
-  const bg = ctx.createRadialGradient(256, 256, 28, 256, 256, 260);
+  // Subtle concave dish shading matching Orange (#e25525) or Brushed Silver-Grey (#adb3bc)
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 24, w * 0.5, h * 0.5, Math.max(w, h) * 0.56);
   if (isOrange) {
-    bg.addColorStop(0, '#c6361f');
-    bg.addColorStop(0.68, '#dc462c');
-    bg.addColorStop(1, '#eb6044');
+    bg.addColorStop(0, '#ce441d');
+    bg.addColorStop(0.68, '#e35527');
+    bg.addColorStop(1, '#f06e3f');
   } else {
-    bg.addColorStop(0, '#ded7c9');
-    bg.addColorStop(0.7, '#ece6da');
-    bg.addColorStop(1, '#f7f3eb');
+    bg.addColorStop(0, '#9ba2ac');
+    bg.addColorStop(0.66, '#b2b8c1');
+    bg.addColorStop(1, '#c8cdd5');
   }
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, w, h);
 
-  // Subtle top-right amber/ivory LED indicator pip on highlighted orange keycaps
+  // Ultra-fine brushed satin silver micro-lines on silver-grey keycaps
+  if (!isOrange) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.065)';
+    ctx.lineWidth = 1.5;
+    for (let y = 0; y < h; y += 5) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+  }
+
+  // Delicate engraved inner border line for precision instrument look
+  ctx.strokeStyle = isOrange ? 'rgba(255,240,225,0.16)' : 'rgba(28,32,38,0.12)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(22, 22, w - 44, h - 44, 68);
+  ctx.stroke();
+
+  // Tiny crisp indicator pip on orange keys
   if (isOrange) {
-    const led = ctx.createRadialGradient(386, 126, 2, 386, 126, 22);
-    led.addColorStop(0, 'rgba(255, 245, 210, 0.95)');
-    led.addColorStop(0.4, 'rgba(255, 198, 92, 0.85)');
-    led.addColorStop(1, 'rgba(255, 160, 50, 0)');
-    ctx.fillStyle = led;
+    ctx.fillStyle = 'rgba(255, 238, 200, 0.9)';
     ctx.beginPath();
-    ctx.arc(386, 126, 22, 0, Math.PI * 2);
+    ctx.arc(w - 78, 78, 9, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Crisp double-shot legend centered inside the concave dish
+  // Refined medium-bold double-shot legend
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = isOrange ? '#fffaf4' : '#24262b';
-  const fs = label.length >= 3 ? 86 : 112;
-  ctx.font = `700 ${fs}px "Noto Sans SC", sans-serif`;
-  ctx.fillText(label, 256, 264);
+  ctx.fillStyle = isOrange ? '#fffaf4' : '#1c2026';
+  const fs = label.length >= 3 ? 98 : 114;
+  ctx.font = `600 ${fs}px "Noto Sans SC", sans-serif`;
+  ctx.fillText(label, w / 2, h / 2 + 4);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -738,61 +756,48 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   ch3LockRing.position.set(BLAST_CENTER[0], BLAST_CENTER[1], BLAST_CENTER[2] + 0.05);
   chapterGroups[3].add(ch3LockRing);
 
-  // Build a real 3D sculpted spherical-dish mechanical keyboard keycap (tapered skirt + concave top dish + PBT texture)
+  // Build a refined, slim, low-profile 3D mechanical keycap in Orange (#E25525) or Brushed Silver-Grey (#AEB4BC)
   function buildWordKeycap(label, isOrange, size) {
     const kg = new THREE.Group();
-    const keyHeight = size * 0.50;
-    const { geo, dishOuterHalf, zTop, dishDepth } = createSculptedKeycapGeometry(size, keyHeight);
+    const aspect = label.length >= 3 ? 1.26 : 1.04;
+    const keyW = size * aspect;
+    const keyL = size;
+    const keyHeight = size * 0.30; // Slim low-profile mechanical keycap (zero chunky blockiness!)
+    const { geo, dishHW, dishHL, zTop, dishDepth } = createSculptedKeycapGeometry(keyW, keyL, keyHeight);
 
     const bodyMat = new THREE.MeshStandardMaterial({
-      color: isOrange ? 0xd83e26 : 0xe8e2d6,
-      metalness: 0.06,
-      roughness: 0.36,
+      color: isOrange ? 0xe05224 : 0xadb3bc,
+      metalness: isOrange ? 0.14 : 0.44,
+      roughness: isOrange ? 0.32 : 0.28,
       bumpMap: tex.aluBump,
-      bumpScale: 0.004,
-      envMapIntensity: 0.95,
+      bumpScale: 0.003,
+      envMapIntensity: isOrange ? 1.0 : 1.25,
     });
-    const capMesh = new THREE.Mesh(geo, bodyMat);
-    kg.add(capMesh);
+    kg.add(new THREE.Mesh(geo, bodyMat));
 
-    // Concave top legend cap hugging the spherical dish directly (zero flat sticker box!)
-    const dishGeo = new THREE.PlaneGeometry(dishOuterHalf * 1.92, dishOuterHalf * 1.92, 10, 10);
-    const dPos = dishGeo.attributes.position;
-    for (let i = 0; i < dPos.count; i++) {
-      const vx = dPos.getX(i);
-      const vy = dPos.getY(i);
-      const rNorm = Math.min(1, Math.hypot(vx, vy) / (dishOuterHalf * 1.12));
-      const vz = zTop - dishDepth * (1 - rNorm * rNorm) + 0.004;
-      dPos.setZ(i, vz);
+    // Curved legend cap hugging the delicate concave dish
+    const dishShapeGeo = createNormalizedRoundedPlaneGeo(dishHW * 1.92, dishHL * 1.92, Math.min(dishHW, dishHL) * 0.34, 14);
+    const sPos = dishShapeGeo.attributes.position;
+    for (let i = 0; i < sPos.count; i++) {
+      const vx = sPos.getX(i);
+      const vy = sPos.getY(i);
+      const rNorm = Math.min(1, Math.hypot(vx / dishHW, vy / dishHL));
+      sPos.setZ(i, zTop - dishDepth * (1 - rNorm * rNorm) + 0.004);
     }
-    dishGeo.computeVertexNormals();
+    dishShapeGeo.computeVertexNormals();
 
     const legendMat = new THREE.MeshBasicMaterial({
-      map: createSculptedKeycapTopTexture(label, isOrange, maxAniso),
+      map: createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso),
       transparent: true,
       toneMapped: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
-    // Mask plane to rounded corners via alpha? Actually color-matched seamless edge blends right into top collar!
-    // Even cleaner: use a rounded-rect subdivided mesh for the top legend dish!
-    const dishShapeGeo = createNormalizedRoundedPlaneGeo(dishOuterHalf * 1.88, dishOuterHalf * 1.88, dishOuterHalf * 0.34, 14);
-    const sPos = dishShapeGeo.attributes.position;
-    for (let i = 0; i < sPos.count; i++) {
-      const vx = sPos.getX(i);
-      const vy = sPos.getY(i);
-      const rNorm = Math.min(1, Math.hypot(vx, vy) / (dishOuterHalf * 1.05));
-      sPos.setZ(i, zTop - dishDepth * (1 - rNorm * rNorm) + 0.005);
-    }
-    dishShapeGeo.computeVertexNormals();
-    dishGeo.dispose();
+    kg.add(new THREE.Mesh(dishShapeGeo, legendMat));
 
-    const legendMesh = new THREE.Mesh(dishShapeGeo, legendMat);
-    kg.add(legendMesh);
-
-    // Subtle dark mechanical switch cross-stem peeking underneath when tilted
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x22252c, roughness: 0.6, metalness: 0.2 });
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.14, size * 0.14, keyHeight * 0.32, 16), stemMat);
+    // Precision cross-stem underneath
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.55, metalness: 0.3 });
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.12, size * 0.12, keyHeight * 0.38, 16), stemMat);
     stem.rotation.x = Math.PI / 2;
     stem.position.z = -keyHeight * 0.44;
     kg.add(stem);
@@ -801,20 +806,20 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     return kg;
   }
 
-  // 12 sculpted 3D mechanical keyboard keycaps (larger & tilted ~28°-42° so tapered skirts & concave dishes gleam!)
+  // 12 refined, nimble low-profile Orange & Silver-Grey mechanical keycaps
   const CH3_WORDS = [
-    { label: '美术馆', orange: true,  size: 0.64, angle: 0.25,  rad: 1.62, zOut: 1.25, spin: [0.46, -0.52, -0.26], ambient: [1.28, -0.95, 0.44] },
-    { label: '设计展', orange: true,  size: 0.62, angle: 0.88,  rad: 1.56, zOut: 1.10, spin: [-0.42, 0.48, 0.32],  ambient: [1.48, -0.22, 0.30] },
-    { label: '相机',   orange: true,  size: 0.58, angle: 1.62,  rad: 1.48, zOut: 1.35, spin: [0.48, 0.44, -0.30],  ambient: [-1.26, 0.92, 0.38] },
-    { label: '周五',   orange: false, size: 0.56, angle: 2.32,  rad: 1.68, zOut: 1.05, spin: [-0.44, -0.48, 0.26], ambient: null },
-    { label: '下午',   orange: false, size: 0.54, angle: 2.95,  rad: 1.58, zOut: 1.22, spin: [0.50, -0.42, 0.28],  ambient: null },
-    { label: '三点',   orange: false, size: 0.56, angle: 3.55,  rad: 1.66, zOut: 1.15, spin: [-0.46, 0.52, -0.24], ambient: null },
-    { label: '现代',   orange: true,  size: 0.60, angle: 4.18,  rad: 1.54, zOut: 1.40, spin: [0.42, 0.46, 0.32],   ambient: null },
-    { label: '工业',   orange: true,  size: 0.58, angle: 4.82,  rad: 1.58, zOut: 1.20, spin: [-0.50, -0.38, 0.30], ambient: null },
-    { label: '胶片',   orange: false, size: 0.54, angle: 5.42,  rad: 1.70, zOut: 1.08, spin: [0.40, -0.48, -0.32], ambient: null },
-    { label: '电池',   orange: false, size: 0.52, angle: 5.98,  rad: 1.48, zOut: 1.30, spin: [-0.44, 0.44, 0.34],  ambient: null },
-    { label: '#标签',  orange: true,  size: 0.56, angle: 1.26,  rad: 1.24, zOut: 1.58, spin: [0.42, -0.40, 0.24],  ambient: null },
-    { label: '灵感',   orange: false, size: 0.54, angle: 4.48,  rad: 1.28, zOut: 1.52, spin: [-0.40, 0.44, -0.26], ambient: null },
+    { label: '美术馆', orange: true,  size: 0.43, angle: 0.24,  rad: 1.56, zOut: 1.15, spin: [0.38, -0.42, -0.22], ambient: [1.24, -0.92, 0.42] },
+    { label: '设计展', orange: true,  size: 0.42, angle: 0.88,  rad: 1.50, zOut: 1.02, spin: [-0.34, 0.40, 0.26],  ambient: [1.44, -0.20, 0.28] },
+    { label: '相机',   orange: true,  size: 0.41, angle: 1.62,  rad: 1.44, zOut: 1.24, spin: [0.40, 0.36, -0.24],  ambient: [-1.22, 0.90, 0.36] },
+    { label: '周五',   orange: false, size: 0.40, angle: 2.32,  rad: 1.60, zOut: 0.98, spin: [-0.36, -0.40, 0.22], ambient: null },
+    { label: '下午',   orange: false, size: 0.39, angle: 2.95,  rad: 1.52, zOut: 1.12, spin: [0.40, -0.34, 0.24],  ambient: null },
+    { label: '三点',   orange: false, size: 0.40, angle: 3.55,  rad: 1.58, zOut: 1.06, spin: [-0.38, 0.42, -0.20], ambient: null },
+    { label: '现代',   orange: true,  size: 0.42, angle: 4.18,  rad: 1.48, zOut: 1.28, spin: [0.34, 0.38, 0.26],   ambient: null },
+    { label: '工业',   orange: true,  size: 0.41, angle: 4.82,  rad: 1.52, zOut: 1.12, spin: [-0.40, -0.32, 0.24], ambient: null },
+    { label: '胶片',   orange: false, size: 0.39, angle: 5.42,  rad: 1.62, zOut: 1.02, spin: [0.32, -0.40, -0.26], ambient: null },
+    { label: '电池',   orange: false, size: 0.38, angle: 5.98,  rad: 1.44, zOut: 1.20, spin: [-0.36, 0.36, 0.28],  ambient: null },
+    { label: '#标签',  orange: true,  size: 0.40, angle: 1.26,  rad: 1.20, zOut: 1.44, spin: [0.34, -0.32, 0.20],  ambient: null },
+    { label: '灵感',   orange: false, size: 0.39, angle: 4.48,  rad: 1.24, zOut: 1.38, spin: [-0.32, 0.36, -0.22], ambient: null },
   ];
 
   const ch3Parts = CH3_WORDS.map((cfg) => {
