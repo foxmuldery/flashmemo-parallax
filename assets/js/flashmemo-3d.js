@@ -31,6 +31,28 @@ function createNormalizedRoundedPlaneGeo(w, h, r, segs = 16) {
   return geo;
 }
 
+function createBottomRoundedPlaneGeo(w, h, r, segs = 14) {
+  const s = new THREE.Shape();
+  const hw = w / 2;
+  const hh = h / 2;
+  const cr = Math.min(r, hw * 0.95, hh * 0.95);
+  s.moveTo(-hw + cr, -hh);
+  s.lineTo(hw - cr, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+  s.lineTo(hw, hh);
+  s.lineTo(-hw, hh);
+  s.lineTo(-hw, -hh + cr);
+  s.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+  const geo = new THREE.ShapeGeometry(s, segs);
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + hw) / w, (pos.getY(i) + hh) / h);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
 function createStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -530,7 +552,9 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   const tex = {
     heroLight: loadTex('assets/ui-hd/hero-light-clean.webp?v=3'),
     heroDark: loadTex('assets/ui-hd/hero-dark-clean.webp?v=3'),
-    recording: loadTex('assets/ui-hd/recording-clean.webp?v=3'),
+    recordingBase: loadTex('assets/ui-hd/recording-base.webp?v=15'),
+    recordingPaper: loadTex('assets/ui-hd/recording-paper-sheet.webp?v=15'),
+    recordingSlotMask: loadTex('assets/ui-hd/recording-slot-mask.webp?v=15'),
     bigbang: loadTex('assets/ui-hd/bigbang-clean.webp?v=3'),
     workshop: loadTex('assets/ui-hd/workshop-clean.webp?v=3'),
     collection: loadTex('assets/ui-hd/collection-clean.webp?v=3'),
@@ -544,7 +568,6 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     orangeBar: loadTex('assets/skeuo/return_bar_orange.png'),
     backLight: createBackplateTexture(true, maxAniso),
     backDark: createBackplateTexture(false, maxAniso),
-    thermalRibbon: createThermalRibbonTexture(maxAniso),
     shadow: createContactShadowTex(),
   };
 
@@ -701,34 +724,50 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   ch1Pulse.position.set(-0.62, -1.66, 0.18);
   chapterGroups[1].add(ch1Pulse);
 
-  // --- CHAPTER 2: Thermal Console + Live Feeding Printed Paper Strip + Interactive 3D Tone Dial ---
-  const ch2Device = buildDeviceSlab(tex.recording, false);
+  // --- CHAPTER 2: Thermal Console with IN-SCREEN Real Serrated Paper Feeding Upward from the Black Thermal Slot! ---
+  const ch2Device = buildDeviceSlab(tex.recordingBase, false);
   chapterGroups[2].add(ch2Device);
 
-  const paperSlip = new THREE.Mesh(
-    new THREE.BoxGeometry(1.56, 0.78, 0.016),
-    [
-      new THREE.MeshStandardMaterial({ color: 0xebe4d6, roughness: 0.85 }),
-      new THREE.MeshStandardMaterial({ color: 0xebe4d6, roughness: 0.85 }),
-      new THREE.MeshStandardMaterial({ color: 0xebe4d6, roughness: 0.85 }),
-      new THREE.MeshStandardMaterial({ color: 0xebe4d6, roughness: 0.85 }),
-      new THREE.MeshBasicMaterial({ map: tex.thermalRibbon, toneMapped: false }),
-      new THREE.MeshStandardMaterial({ color: 0xf4eee2, roughness: 0.88 }),
-    ]
+  // Exact in-screen geometry (screen is 1.88 x 3.88 at z = +0.148 on the 2.02 x 4.02 x 0.22 chassis)
+  const ch2PaperW = 1.88;
+  const ch2PaperH = (762 / 2939) * 3.88; // 1.006 world units
+  const ch2PaperSheet = new THREE.Mesh(
+    new THREE.PlaneGeometry(ch2PaperW, ch2PaperH),
+    new THREE.MeshBasicMaterial({
+      map: tex.recordingPaper,
+      transparent: true,
+      toneMapped: false,
+      depthWrite: false,
+    })
   );
-  paperSlip.position.set(0, 1.98, 0.02);
-  paperSlip.rotation.x = -0.14;
-  chapterGroups[2].add(paperSlip);
+  ch2PaperSheet.position.set(0, -0.535, 0.156);
+  ch2PaperSheet.renderOrder = 2;
+  ch2Device.add(ch2PaperSheet);
+
+  // Lower console mask (from black thermal slot bar y=2056 down to bottom y=2939) sits cleanly IN FRONT of paper tail!
+  const ch2MaskH = (883 / 2939) * 3.88; // 1.1656 world units
+  const ch2MaskY = 1.94 - (2056 / 2939) * 3.88 - ch2MaskH / 2; // -1.3572
+  const ch2SlotMask = new THREE.Mesh(
+    createBottomRoundedPlaneGeo(1.88, ch2MaskH, 0.22 * 0.76),
+    new THREE.MeshBasicMaterial({
+      map: tex.recordingSlotMask,
+      transparent: true,
+      toneMapped: false,
+    })
+  );
+  ch2SlotMask.position.set(0, ch2MaskY, 0.162);
+  ch2SlotMask.renderOrder = 3;
+  ch2Device.add(ch2SlotMask);
 
   const ch2Knob = new THREE.Group();
-  const knobCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.16, 48), matSilverMetal);
+  const knobCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.56, 0.15, 48), matSilverMetal);
   knobCyl.rotation.x = Math.PI / 2;
   ch2Knob.add(knobCyl);
   const knobFace = new THREE.Mesh(
-    new THREE.CircleGeometry(0.54, 48),
+    new THREE.CircleGeometry(0.52, 48),
     new THREE.MeshBasicMaterial({ map: tex.knob, transparent: true, toneMapped: false })
   );
-  knobFace.position.z = 0.083;
+  knobFace.position.z = 0.078;
   ch2Knob.add(knobFace);
   ch2Knob.position.set(1.26, -1.22, 0.48);
   chapterGroups[2].add(ch2Knob);
@@ -1188,10 +1227,11 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       ch1Pulse.material.opacity = 0;
     }
 
-    // Chapter 2 (Core Capture): Slow, weighty thermal paper ribbon feed + calm tone dial rotation
-    const feedProgress = isReduced ? 0.55 : smoothstep(0.10, 0.90, localK);
-    paperSlip.position.y = 1.90 + feedProgress * 0.66 + (isReduced ? 0 : Math.sin(timeSec * 0.30) * 0.01);
-    paperSlip.rotation.x = -0.08 - feedProgress * 0.15;
+    // Chapter 2 (Core Capture): App's OWN serrated thermal paper feeds smoothly UPWARD out of the black thermal slot inside the screen!
+    // Starts tucked inside the slot (-0.98) -> rises past native rest (-0.535) up into the dark screen backdrop (-0.28)!
+    const feedProgress = isReduced ? 0.62 : smoothstep(0.06, 0.88, localK);
+    ch2PaperSheet.position.y = lerpV(-0.98, -0.28, feedProgress);
+    ch2PaperSheet.position.z = 0.155 + feedProgress * 0.004;
     ch2Knob.rotation.z = -localK * Math.PI * 0.55 - dragYaw * 0.9;
     if (chapter === 2 && !isReduced) {
       const wave = (timeSec * 0.18) % 1;
