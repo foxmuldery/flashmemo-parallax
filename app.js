@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=22';
-import { I18N } from './assets/js/i18n.js?v=22';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=23';
+import { I18N } from './assets/js/i18n.js?v=23';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -187,8 +187,8 @@ document.querySelectorAll(".lang-switch button[data-lang]").forEach((btn) => {
 // =========================================================================
 // Strict Host-Validated Release Manifest Sync (/flashmemo/version.json)
 // =========================================================================
-const TRUSTED_RELEASE_HOSTS = new Set(["github.com", "fm-release.foxlaoy.com", "apps.foxlaoy.com"]);
-const TRUSTED_MIRROR_HOSTS = new Set(["fm-release.foxlaoy.com", "apps.foxlaoy.com"]);
+const TRUSTED_RELEASE_HOSTS = new Set(["github.com", "fm-release.foxlaoy.com", "apps.foxlaoy.com", "flashmemo.foxlaoy.com"]);
+const TRUSTED_MIRROR_HOSTS = new Set(["fm-release.foxlaoy.com", "apps.foxlaoy.com", "flashmemo.foxlaoy.com"]);
 const GITHUB_RELEASE_PATH_RE = /^\/foxmuldery\/starcardhomepage\/releases\/download\/([^/]+)\/([^/]+)$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
@@ -334,8 +334,8 @@ async function syncLatestReleaseFromManifest() {
     }
   } catch {}
 
-  // 2. Secondary fallback: /flashmemo/version.json
-  const endpoints = ["/flashmemo/version.json", "https://apps.foxlaoy.com/flashmemo/version.json"];
+  // 2. Secondary fallback: version.json next to this page (works at flashmemo.foxlaoy.com/ and apps.foxlaoy.com/flashmemo/)
+  const endpoints = ["version.json", "https://flashmemo.foxlaoy.com/version.json", "https://apps.foxlaoy.com/flashmemo/version.json"];
   for (const url of endpoints) {
     try {
       const resp = await fetch(url, { cache: "no-store" });
@@ -767,7 +767,7 @@ if (copyShaBtn) {
   });
 }
 
-// Anonymous feedback mailbox (compatible with /api/feedback on apps.foxlaoy.com/flashmemo/)
+// Anonymous feedback mailbox (compatible with /api/feedback on flashmemo.foxlaoy.com and apps.foxlaoy.com)
 const fbForm = document.getElementById("feedback-form");
 const fbMsg = document.getElementById("fb-message");
 const msgCount = document.getElementById("msg-count");
