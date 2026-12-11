@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=19';
-import { I18N } from './assets/js/i18n.js?v=19';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=20';
+import { I18N } from './assets/js/i18n.js?v=20';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -101,13 +101,9 @@ function matchSupportedLang(tag) {
 }
 
 // Default = the visitor's system / browser language; anything unsupported falls back to English.
-// An explicit ?lang= or a language the visitor picked earlier still wins.
+// Nothing is remembered between visits; only an explicit ?lang= (for testing/sharing) overrides it.
 function detectInitialLang() {
   if (forcedLang && I18N[forcedLang]) return forcedLang;
-  try {
-    const saved = localStorage.getItem("flashmemo_lang");
-    if (saved && I18N[saved]) return saved;
-  } catch {}
   const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
   for (const tag of prefs) {
     const hit = matchSupportedLang(tag);
@@ -180,9 +176,6 @@ function applyLanguage(lang) {
     engine3d.setLanguage(lang);
   }
 
-  try {
-    localStorage.setItem("flashmemo_lang", lang);
-  } catch {}
 }
 
 document.querySelectorAll(".lang-switch button[data-lang]").forEach((btn) => {
