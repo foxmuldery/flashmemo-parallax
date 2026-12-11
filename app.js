@@ -81,9 +81,9 @@ const releaseState = {
   androidSizeLabel: "199 MB",
   liteSizeLabel: "46.1 MB",
   sha256: "a16f419da967586681d6bd1338d99ff028a9886756373a2c160958cb5175ccf5",
-  mirrorUrl: "https://ghfast.top/https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-release.apk",
+  mirrorUrl: "https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-release.apk",
   directUrl: "https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-release.apk",
-  liteMirrorUrl: "https://ghfast.top/https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-ota-lite.apk",
+  liteMirrorUrl: "https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-ota-lite.apk",
 };
 
 // =========================================================================
@@ -178,13 +178,14 @@ document.querySelectorAll(".lang-switch button[data-lang]").forEach((btn) => {
 // =========================================================================
 // Strict Host-Validated Release Manifest Sync (/flashmemo/version.json)
 // =========================================================================
-const TRUSTED_RELEASE_HOSTS = new Set(["github.com", "ghfast.top", "apps.foxlaoy.com"]);
-const TRUSTED_DIRECT_HOSTS = new Set(["github.com", "apps.foxlaoy.com"]);
+const TRUSTED_RELEASE_HOSTS = new Set(["github.com", "fm-release.foxlaoy.com", "apps.foxlaoy.com"]);
+const TRUSTED_MIRROR_HOSTS = new Set(["fm-release.foxlaoy.com", "apps.foxlaoy.com"]);
+const GITHUB_RELEASE_PATH_RE = /^\/foxmuldery\/starcardhomepage\/releases\/download\/([^/]+)\/([^/]+)$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 const BUILD_STR_RE = /^[1-9]\d{0,8}$/;
 
-function parseTrustedReleaseUrls(rawUrl) {
+function parseTrustedUrl(rawUrl, allowedHosts) {
   if (typeof rawUrl !== "string") return null;
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
@@ -192,24 +193,27 @@ function parseTrustedReleaseUrls(rawUrl) {
   try { parsed = new URL(trimmed); } catch { return null; }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
   const host = parsed.hostname.toLowerCase();
-  if (!TRUSTED_RELEASE_HOSTS.has(host) || !parsed.pathname || parsed.pathname === "/") return null;
+  if (!allowedHosts.has(host) || !parsed.pathname || parsed.pathname === "/") return null;
+  return parsed;
+}
 
-  if (host === "ghfast.top") {
-    const innerCandidate = parsed.pathname.replace(/^\/+/, "") + parsed.search + parsed.hash;
-    let innerParsed;
-    try { innerParsed = new URL(innerCandidate); } catch { return null; }
-    if (
-      innerParsed.protocol !== "https:" ||
-      innerParsed.username ||
-      innerParsed.password ||
-      !TRUSTED_DIRECT_HOSTS.has(innerParsed.hostname.toLowerCase()) ||
-      !innerParsed.pathname ||
-      innerParsed.pathname === "/"
-    ) return null;
-    return { directUrl: innerParsed.href, mirrorUrl: parsed.href };
+function parseTrustedReleaseUrls(rawUrl, rawMirrorUrl = "") {
+  const parsed = parseTrustedUrl(rawUrl, TRUSTED_RELEASE_HOSTS);
+  if (!parsed) return null;
+
+  const explicitMirror = parseTrustedUrl(rawMirrorUrl, TRUSTED_MIRROR_HOSTS);
+  if (explicitMirror) {
+    return { directUrl: parsed.href, mirrorUrl: explicitMirror.href };
   }
-  if (host === "github.com") {
-    return { directUrl: parsed.href, mirrorUrl: `https://ghfast.top/${parsed.href}` };
+
+  if (parsed.hostname.toLowerCase() === "github.com") {
+    const m = GITHUB_RELEASE_PATH_RE.exec(parsed.pathname);
+    if (m) {
+      return {
+        directUrl: parsed.href,
+        mirrorUrl: `https://fm-release.foxlaoy.com/v1/download/${m[1]}/${m[2]}`,
+      };
+    }
   }
   return { directUrl: parsed.href, mirrorUrl: parsed.href };
 }
@@ -227,7 +231,7 @@ function validateReleaseManifest(data) {
       : typeof data.downloadUrl === "string" && data.downloadUrl.trim()
         ? data.downloadUrl.trim()
         : "";
-  const urls = parseTrustedReleaseUrls(rawUrl);
+  const urls = parseTrustedReleaseUrls(rawUrl, data.mirrorApkUrl);
   if (!urls) return null;
 
   if (typeof data.version !== "string") return null;
@@ -254,7 +258,7 @@ function validateReleaseManifest(data) {
       : typeof data.liteDownloadUrl === "string" && data.liteDownloadUrl.trim()
         ? data.liteDownloadUrl.trim()
         : "";
-  const liteUrls = rawLiteUrl ? parseTrustedReleaseUrls(rawLiteUrl) : null;
+  const liteUrls = rawLiteUrl ? parseTrustedReleaseUrls(rawLiteUrl, data.mirrorLiteApkUrl) : null;
   const liteSizeLabel =
     typeof data.liteSize === "number" && Number.isSafeInteger(data.liteSize) && data.liteSize > 0
       ? formatSizeMb(data.liteSize)
