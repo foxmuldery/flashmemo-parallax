@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=16';
-import { I18N } from './assets/js/i18n.js?v=16';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=18';
+import { I18N } from './assets/js/i18n.js?v=18';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -163,6 +163,11 @@ function applyLanguage(lang) {
   }
 
   renderDynamicReleaseCopy();
+
+  // Keep every picture / device screen / keycap in the same language as the copy.
+  if (engine3d && typeof engine3d.setLanguage === "function") {
+    engine3d.setLanguage(lang);
+  }
 
   try {
     localStorage.setItem("flashmemo_lang", lang);
@@ -367,6 +372,7 @@ try {
   if (canvas3d) {
     engine3d = createFlashMemo3D({
       canvas: canvas3d,
+      lang: currentLang,
       onDragStateChange: (isDragged) => {
         if (btnReset3d) btnReset3d.classList.toggle("is-hidden", !isDragged);
       },

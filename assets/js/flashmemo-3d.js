@@ -1,4 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { SCREEN_SPECS } from './screen-specs.js?v=18';
+import { paintScreen, ensureScreenFonts, getScreenText, fontFamily } from './screen-painter.js?v=18';
 
 function createRoundedRectShape(w, h, r) {
   const s = new THREE.Shape();
@@ -90,12 +92,22 @@ function createStudioEnvironment(renderer) {
   return envRT.texture;
 }
 
-// High-DPI 1024x2048 engraved metallic backplate
-function createBackplateTexture(isLight, maxAniso) {
+// High-DPI 1024x2048 engraved metallic backplate (repaintable per language)
+function createBackplateTexture(isLight, maxAniso, S, lang) {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 2048;
+  paintBackplate(c, isLight, S, lang);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function paintBackplate(c, isLight, S, lang) {
   const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, c.width, c.height);
   ctx.scale(2, 2);
 
   ctx.fillStyle = isLight ? '#e5e0d6' : '#1b1e23';
@@ -126,10 +138,11 @@ function createBackplateTexture(isLight, maxAniso) {
 
   ctx.fillStyle = isLight ? '#46433e' : '#a8a296';
   ctx.textAlign = 'center';
-  ctx.font = '600 26px "Noto Sans SC", sans-serif';
-  ctx.fillText('留 声 闪 记', 256, 540);
+  const latinBrand = /^[\x00-\x7f]+$/.test(S.backBrand);
+  ctx.font = `600 ${latinBrand ? 30 : 26}px ${fontFamily(lang, false)}`;
+  ctx.fillText(S.backBrand, 256, 540);
   ctx.font = '500 16px "IBM Plex Mono", monospace';
-  ctx.fillText('FLASH MEMO  ·  LOCAL-FIRST DECK', 256, 574);
+  ctx.fillText(latinBrand ? 'LOCAL-FIRST DECK' : 'FLASH MEMO  ·  LOCAL-FIRST DECK', 256, 574);
   ctx.fillStyle = isLight ? '#7a756c' : '#6c6861';
   ctx.font = '400 13px "IBM Plex Mono", monospace';
   ctx.fillText('OFFLINE ACOUSTIC CAPTURE  ·  0 ACCOUNT', 256, 610);
@@ -148,11 +161,6 @@ function createBackplateTexture(isLight, maxAniso) {
     ctx.lineTo(sx + 6, sy);
     ctx.stroke();
   }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAniso;
-  return tex;
 }
 
 // High-DPI 1024x512 serrated thermal paper strip texture for Chapter 2 live feed animation
@@ -203,13 +211,43 @@ function createThermalRibbonTexture(maxAniso) {
   return tex;
 }
 
-// High-DPI 2048x1640 privacy specification sheet texture (2x razor-sharp Chinese text)
-function createPrivacySpecTexture(paperImg, maxAniso) {
+// High-DPI 2048x1640 privacy specification sheet texture (2x razor-sharp, localised)
+function createPrivacySpecTexture(paperImg, maxAniso, S, lang) {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 1640;
+  paintPrivacySpec(c, paperImg, S, lang);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function wrapForSheet(ctx, text, maxW, lang) {
+  const lines = [];
+  const cjk = lang === 'zh-CN' || lang === 'zh-TW' || lang === 'ja';
+  const units = cjk ? Array.from(text) : text.split(/(\s+)/);
+  let line = '';
+  for (const u of units) {
+    if (!u) continue;
+    const test = line + u;
+    if (line && ctx.measureText(test).width > maxW) {
+      lines.push(line.trimEnd());
+      line = u.trim() ? u : '';
+    } else {
+      line = test;
+    }
+  }
+  if (line.trim()) lines.push(line.trimEnd());
+  return lines;
+}
+
+function paintPrivacySpec(c, paperImg, S, lang) {
   const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, c.width, c.height);
   ctx.scale(2, 2);
+  const sans = fontFamily(lang, false);
 
   ctx.fillStyle = '#f5f0e4';
   ctx.fillRect(0, 0, 1024, 820);
@@ -231,26 +269,10 @@ function createPrivacySpecTexture(paperImg, maxAniso) {
   ctx.fill();
   ctx.fillStyle = '#e5a34e';
   ctx.font = '600 24px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'left';
   ctx.fillText('LOCAL-FIRST ARCHIVE  ·  0 ACCOUNT  ·  0 TRACKING', 82, 56);
 
-  const rows = [
-    {
-      tag: 'TIER 01',
-      title: '默认 100% 本机离线，零账号、零广告',
-      desc: '原始录音、SenseVoice 端侧转写与全部卡片仅留在你的设备本地，不上传任何服务器。',
-    },
-    {
-      tag: 'TIER 02',
-      title: '云同步默认关闭，开启直连个人网盘',
-      desc: '仅主动开启时直连你的系统个人云或任意标准 WebDAV 私有云，绝不经开发者中转。',
-    },
-    {
-      tag: 'TIER 03',
-      title: '.zip 保险箱随时带走，朱红滑杆防误删',
-      desc: '按需授权、诊断日志自动脱敏，删除卡片前需推满朱红物理安全滑杆杜绝误触。',
-    },
-  ];
-
+  const rows = S.privacy;
   rows.forEach((r, idx) => {
     const y = 148 + idx * 212;
     ctx.fillStyle = '#202329';
@@ -264,25 +286,18 @@ function createPrivacySpecTexture(paperImg, maxAniso) {
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#1a1c20';
-    ctx.font = '700 32px "Noto Sans SC", sans-serif';
+    let ts = 32;
+    ctx.font = `700 ${ts}px ${sans}`;
+    while (ctx.measureText(r.title).width > 780 && ts > 20) {
+      ts -= 1;
+      ctx.font = `700 ${ts}px ${sans}`;
+    }
     ctx.fillText(r.title, 206, y + 34);
 
     ctx.fillStyle = '#4e4b44';
-    ctx.font = '400 24px "Noto Sans SC", sans-serif';
-    const maxW = 768;
-    const words = r.desc.split('');
-    let line = '';
-    let ly = y + 84;
-    for (const ch of words) {
-      if (ctx.measureText(line + ch).width > maxW) {
-        ctx.fillText(line, 206, ly);
-        line = ch;
-        ly += 36;
-      } else {
-        line += ch;
-      }
-    }
-    if (line) ctx.fillText(line, 206, ly);
+    ctx.font = `400 24px ${sans}`;
+    const lines = wrapForSheet(ctx, r.desc, 768, lang).slice(0, 3);
+    lines.forEach((ln, li) => ctx.fillText(ln, 206, y + 84 + li * 36));
 
     if (idx < 2) {
       ctx.strokeStyle = 'rgba(28,30,33,0.14)';
@@ -295,11 +310,6 @@ function createPrivacySpecTexture(paperImg, maxAniso) {
       ctx.setLineDash([]);
     }
   });
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAniso;
-  return tex;
 }
 
 // Refined low-profile sculpted 3D mechanical keycap geometry (supports 1.0u square & 1.25u+ rectangular keys, slim chamfered skirt + delicate concave dish)
@@ -412,8 +422,15 @@ function createSculptedKeycapGeometry(width = 0.44, length = 0.42, height = 0.14
   return { geo, dishHW, dishHL, zTop, dishDepth };
 }
 
+// Visual width of a keycap legend: CJK/kana/hangul count 1, latin glyphs ~0.55
+function keycapVisualLen(label) {
+  let n = 0;
+  for (const ch of Array.from(label)) n += /[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1 : 0.55;
+  return n;
+}
+
 // Crisp high-DPI legend texture matched to our exact Orange & Brushed Silver-Grey palette
-function createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso) {
+function createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso, lang) {
   const w = Math.round(512 * aspect);
   const h = 512;
   const c = document.createElement('canvas');
@@ -466,8 +483,13 @@ function createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = isOrange ? '#fffaf4' : '#1c2026';
-  const fs = label.length >= 3 ? 98 : 114;
-  ctx.font = `600 ${fs}px "Noto Sans SC", sans-serif`;
+  let fs = keycapVisualLen(label) >= 3 ? 98 : 114;
+  const fam = fontFamily(lang || 'zh-CN', false);
+  ctx.font = `600 ${fs}px ${fam}`;
+  while (ctx.measureText(label).width > w * 0.74 && fs > 30) {
+    fs -= 3;
+    ctx.font = `600 ${fs}px ${fam}`;
+  }
   ctx.fillText(label, w / 2, h / 2 + 4);
 
   const tex = new THREE.CanvasTexture(c);
@@ -490,7 +512,8 @@ function createContactShadowTex() {
   return new THREE.CanvasTexture(c);
 }
 
-export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
+export function createFlashMemo3D({ canvas, onReady, onDragStateChange, lang: initialLang = 'zh-CN' }) {
+  let currentLang = initialLang;
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
@@ -548,26 +571,57 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     return tex;
   }
 
-  // Load 1.6x-2x HD optically sharpened UI textures!
+  // Localised screens: text-free base art (assets/ui-loc) + canvas-painted copy per language.
+  const texScale = window.innerWidth <= 860 ? 0.75 : 1;
+  const screens = {};
+  function makeScreen(name) {
+    const spec = SCREEN_SPECS[name];
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(spec.w * texScale);
+    cv.height = Math.round(spec.h * texScale);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true;
+    const entry = { name, cv, tex: t, img: new Image(), loaded: false };
+    loadPromises.push(new Promise((res) => {
+      entry.img.onload = () => { entry.loaded = true; res(); };
+      entry.img.onerror = () => res();
+    }));
+    entry.img.src = spec.img;
+    screens[name] = entry;
+    return t;
+  }
+  function repaintScreens() {
+    for (const e of Object.values(screens)) {
+      if (!e.loaded) continue;
+      paintScreen(e.cv, e.name, e.img, currentLang, texScale);
+      e.tex.needsUpdate = true;
+    }
+  }
+
+  const S0 = getScreenText(currentLang);
   const tex = {
-    heroLight: loadTex('assets/ui-hd/hero-light-clean.webp?v=3'),
-    heroDark: loadTex('assets/ui-hd/hero-dark-clean.webp?v=3'),
-    recordingBase: loadTex('assets/ui-hd/recording-base.webp?v=15'),
-    recordingPaper: loadTex('assets/ui-hd/recording-paper-sheet.webp?v=15'),
-    recordingSlotMask: loadTex('assets/ui-hd/recording-slot-mask.webp?v=15'),
-    bigbang: loadTex('assets/ui-hd/bigbang-clean.webp?v=3'),
-    workshop: loadTex('assets/ui-hd/workshop-clean.webp?v=3'),
-    collection: loadTex('assets/ui-hd/collection-clean.webp?v=3'),
-    dialRound: loadTex('assets/ui-hd/dial-round-light.webp?v=3'),
-    dialSquare: loadTex('assets/ui-hd/dial-square-dark.webp?v=3'),
+    heroLight: makeScreen('heroLight'),
+    heroDark: makeScreen('heroDark'),
+    recordingBase: loadTex('assets/ui-loc/recording-base.webp?v=18'),
+    recordingPaper: makeScreen('recSheet'),
+    recordingSlotMask: makeScreen('recMask'),
+    bigbang: makeScreen('bigbang'),
+    workshop: makeScreen('workshop'),
+    collection: makeScreen('collection'),
+    dialRound: makeScreen('dialRound'),
+    dialSquare: makeScreen('dialSquare'),
     aluBump: loadTex('assets/skeuo/texture_00_aluminium_seamless.png', false),
     knob: loadTex('assets/skeuo/rotor_tone_dial_knob_v2.webp'),
     flywheel: loadTex('assets/skeuo/rotor_flywheel_disc_v2.webp'),
     keyOn: loadTex('assets/skeuo/keycap_active.png'),
     keyOff: loadTex('assets/skeuo/keycap_idle.png'),
     orangeBar: loadTex('assets/skeuo/return_bar_orange.png'),
-    backLight: createBackplateTexture(true, maxAniso),
-    backDark: createBackplateTexture(false, maxAniso),
+    backLight: createBackplateTexture(true, maxAniso, S0, currentLang),
+    backDark: createBackplateTexture(false, maxAniso, S0, currentLang),
     shadow: createContactShadowTex(),
   };
 
@@ -798,7 +852,8 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   // Build a refined, slim, low-profile 3D mechanical keycap in Orange (#E25525) or Brushed Silver-Grey (#AEB4BC)
   function buildWordKeycap(label, isOrange, size) {
     const kg = new THREE.Group();
-    const aspect = label.length >= 3 ? 1.26 : 1.04;
+    const vl = keycapVisualLen(label);
+    const aspect = vl <= 2.2 ? 1.04 : Math.min(1.82, 1.04 + (vl - 2) * 0.2);
     const keyW = size * aspect;
     const keyL = size;
     const keyHeight = size * 0.30; // Slim low-profile mechanical keycap (zero chunky blockiness!)
@@ -826,7 +881,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     dishShapeGeo.computeVertexNormals();
 
     const legendMat = new THREE.MeshBasicMaterial({
-      map: createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso),
+      map: createSculptedKeycapTopTexture(label, isOrange, aspect, maxAniso, currentLang),
       transparent: true,
       toneMapped: false,
       polygonOffset: true,
@@ -845,24 +900,32 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     return kg;
   }
 
-  // 12 refined, nimble low-profile Orange & Silver-Grey mechanical keycaps
+  // 12 refined, nimble low-profile Orange & Silver-Grey mechanical keycaps.
+  // Legends come from the visible Big Bang screen tokens (screen-i18n.js) so keycaps and UI always agree.
+  // slot: ['o'|'s', index] into S.keycaps.orange / S.keycaps.silver, or ['t'] for the #tag key.
   const CH3_WORDS = [
-    { label: '美术馆', orange: true,  size: 0.43, angle: 0.24,  rad: 1.56, zOut: 1.15, spin: [0.38, -0.42, -0.22], ambient: [1.24, -0.92, 0.42] },
-    { label: '设计展', orange: true,  size: 0.42, angle: 0.88,  rad: 1.50, zOut: 1.02, spin: [-0.34, 0.40, 0.26],  ambient: [1.44, -0.20, 0.28] },
-    { label: '相机',   orange: true,  size: 0.41, angle: 1.62,  rad: 1.44, zOut: 1.24, spin: [0.40, 0.36, -0.24],  ambient: [-1.22, 0.90, 0.36] },
-    { label: '周五',   orange: false, size: 0.40, angle: 2.32,  rad: 1.60, zOut: 0.98, spin: [-0.36, -0.40, 0.22], ambient: null },
-    { label: '下午',   orange: false, size: 0.39, angle: 2.95,  rad: 1.52, zOut: 1.12, spin: [0.40, -0.34, 0.24],  ambient: null },
-    { label: '三点',   orange: false, size: 0.40, angle: 3.55,  rad: 1.58, zOut: 1.06, spin: [-0.38, 0.42, -0.20], ambient: null },
-    { label: '现代',   orange: true,  size: 0.42, angle: 4.18,  rad: 1.48, zOut: 1.28, spin: [0.34, 0.38, 0.26],   ambient: null },
-    { label: '工业',   orange: true,  size: 0.41, angle: 4.82,  rad: 1.52, zOut: 1.12, spin: [-0.40, -0.32, 0.24], ambient: null },
-    { label: '胶片',   orange: false, size: 0.39, angle: 5.42,  rad: 1.62, zOut: 1.02, spin: [0.32, -0.40, -0.26], ambient: null },
-    { label: '电池',   orange: false, size: 0.38, angle: 5.98,  rad: 1.44, zOut: 1.20, spin: [-0.36, 0.36, 0.28],  ambient: null },
-    { label: '#标签',  orange: true,  size: 0.40, angle: 1.26,  rad: 1.20, zOut: 1.44, spin: [0.34, -0.32, 0.20],  ambient: null },
-    { label: '灵感',   orange: false, size: 0.39, angle: 4.48,  rad: 1.24, zOut: 1.38, spin: [-0.32, 0.36, -0.22], ambient: null },
+    { slot: ['o', 0], orange: true,  size: 0.43, angle: 0.24,  rad: 1.56, zOut: 1.15, spin: [0.38, -0.42, -0.22], ambient: [1.24, -0.92, 0.42] },
+    { slot: ['o', 3], orange: true,  size: 0.42, angle: 0.88,  rad: 1.50, zOut: 1.02, spin: [-0.34, 0.40, 0.26],  ambient: [1.44, -0.20, 0.28] },
+    { slot: ['t'],    orange: true,  size: 0.41, angle: 1.62,  rad: 1.44, zOut: 1.24, spin: [0.40, 0.36, -0.24],  ambient: [-1.22, 0.90, 0.36] },
+    { slot: ['s', 0], orange: false, size: 0.40, angle: 2.32,  rad: 1.60, zOut: 0.98, spin: [-0.36, -0.40, 0.22], ambient: null },
+    { slot: ['s', 1], orange: false, size: 0.39, angle: 2.95,  rad: 1.52, zOut: 1.12, spin: [0.40, -0.34, 0.24],  ambient: null },
+    { slot: ['s', 2], orange: false, size: 0.40, angle: 3.55,  rad: 1.58, zOut: 1.06, spin: [-0.38, 0.42, -0.20], ambient: null },
+    { slot: ['o', 1], orange: true,  size: 0.42, angle: 4.18,  rad: 1.48, zOut: 1.28, spin: [0.34, 0.38, 0.26],   ambient: null },
+    { slot: ['o', 2], orange: true,  size: 0.41, angle: 4.82,  rad: 1.52, zOut: 1.12, spin: [-0.40, -0.32, 0.24], ambient: null },
+    { slot: ['s', 3], orange: false, size: 0.39, angle: 5.42,  rad: 1.62, zOut: 1.02, spin: [0.32, -0.40, -0.26], ambient: null },
+    { slot: ['s', 4], orange: false, size: 0.38, angle: 5.98,  rad: 1.44, zOut: 1.20, spin: [-0.36, 0.36, 0.28],  ambient: null },
+    { slot: ['o', 4], orange: true,  size: 0.40, angle: 1.26,  rad: 1.20, zOut: 1.44, spin: [0.34, -0.32, 0.20],  ambient: null },
+    { slot: ['s', 5], orange: false, size: 0.39, angle: 4.48,  rad: 1.24, zOut: 1.38, spin: [-0.32, 0.36, -0.22], ambient: null },
   ];
 
+  function keycapLabel(cfg, S) {
+    const kc = S.keycaps;
+    if (cfg.slot[0] === 't') return kc.tag;
+    return (cfg.slot[0] === 'o' ? kc.orange : kc.silver)[cfg.slot[1]];
+  }
+
   const ch3Parts = CH3_WORDS.map((cfg) => {
-    const mesh = buildWordKeycap(cfg.label, cfg.orange, cfg.size);
+    const mesh = buildWordKeycap(keycapLabel(cfg, S0), cfg.orange, cfg.size);
     if (cfg.ambient) {
       mesh.position.set(...cfg.ambient);
       mesh.visible = true;
@@ -874,6 +937,32 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     chapterGroups[3].add(mesh);
     return { ...cfg, mesh };
   });
+
+  function disposeKeycap(kg) {
+    kg.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (o.material.map && o.material.map.isCanvasTexture) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+  }
+
+  function rebuildKeycaps() {
+    const S = getScreenText(currentLang);
+    ch3Parts.forEach((p) => {
+      const old = p.mesh;
+      const fresh = buildWordKeycap(keycapLabel(p, S), p.orange, p.size);
+      fresh.position.copy(old.position);
+      fresh.rotation.copy(old.rotation);
+      fresh.scale.copy(old.scale);
+      fresh.visible = old.visible;
+      chapterGroups[3].add(fresh);
+      chapterGroups[3].remove(old);
+      disposeKeycap(old);
+      p.mesh = fresh;
+    });
+  }
 
   // --- CHAPTER 4: Wider Side-by-Side 3D Film Workshop + Collection Long-Image (Interactive Front/Back Swap!) ---
   const ch4Workshop = buildDeviceSlab(tex.workshop, false, { width: 1.94, height: 3.88 });
@@ -971,15 +1060,16 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   const paperImg = new Image();
   paperImg.src = 'assets/skeuo/paper_fiber.png';
   const vaultFaceGeo = createNormalizedRoundedPlaneGeo(vW - 0.26, vH - 0.64, 0.12);
+  const privacyTex = createPrivacySpecTexture(null, maxAniso, S0, currentLang);
   const vaultFaceMat = new THREE.MeshBasicMaterial({
-    map: createPrivacySpecTexture(null, maxAniso),
+    map: privacyTex,
     toneMapped: false,
   });
-  paperImg.onload = () => {
-    vaultFaceMat.map.dispose();
-    vaultFaceMat.map = createPrivacySpecTexture(paperImg, maxAniso);
-    vaultFaceMat.needsUpdate = true;
-  };
+  function repaintPrivacy() {
+    paintPrivacySpec(privacyTex.image, paperImg, getScreenText(currentLang), currentLang);
+    privacyTex.needsUpdate = true;
+  }
+  paperImg.onload = () => repaintPrivacy();
   const vaultFace = new THREE.Mesh(vaultFaceGeo, vaultFaceMat);
   vaultFace.position.set(0, 0.16, vD / 2 + 0.043);
   ch6Vault.add(vaultFace);
@@ -1392,11 +1482,42 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     }
   }
 
-  const readyPromise = Promise.all(loadPromises).then(() => {
+  const readyPromise = Promise.all([
+    ...loadPromises,
+    Promise.race([ensureScreenFonts(currentLang), new Promise((res) => setTimeout(res, 1800))]),
+  ]).then(() => {
+    repaintAll();
     if (typeof onReady === 'function') onReady();
   });
 
+  async function setLanguage(next) {
+    if (!next || next === currentLang) return;
+    currentLang = next;
+    repaintAll(); // instant (system CJK fallback), then again once the web fonts are really loaded
+    await ensureScreenFonts(next);
+    if (currentLang === next) repaintAll();
+  }
+  function repaintAll() {
+    const S = getScreenText(currentLang);
+    repaintScreens();
+    paintBackplate(tex.backLight.image, true, S, currentLang);
+    paintBackplate(tex.backDark.image, false, S, currentLang);
+    tex.backLight.needsUpdate = true;
+    tex.backDark.needsUpdate = true;
+    repaintPrivacy();
+    rebuildKeycaps();
+  }
+  // Late-arriving web fonts (slow Google Fonts) -> repaint once they are really available.
+  if (document.fonts && document.fonts.addEventListener) {
+    let fontTimer = 0;
+    document.fonts.addEventListener('loadingdone', () => {
+      clearTimeout(fontTimer);
+      fontTimer = setTimeout(repaintAll, 350);
+    });
+  }
+
   return {
+    setLanguage,
     resize,
     setChapterState,
     renderFrame,

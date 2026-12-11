@@ -13,6 +13,11 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 }
 
+/* Language-specific CJK stacks so kanji / hanja / traditional forms use the right glyph set */
+html[lang="ja"] { --font-sans: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif; }
+html[lang="ko"] { --font-sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif; }
+html[lang="zh-TW"] { --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif; }
+
 *,
 *::before,
 *::after {
