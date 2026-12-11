@@ -356,9 +356,9 @@ a {
   }
 }
 
-/* Fixed stage + deep slow-cinema 7-chapter scroll runway */
+/* Fixed stage + balanced cinematic 7-chapter scroll runway */
 .scroll-track {
-  height: 3400vh;
+  height: 2600vh;
   width: 100%;
   pointer-events: none;
 }
@@ -939,7 +939,7 @@ a {
    Mobile & Portrait Optimization
    ========================================================================== */
 @media (max-width: 860px), (max-aspect-ratio: 1 / 1) {
-  .scroll-track { height: 2400svh; }
+  .scroll-track { height: 1800svh; }
 
   .corner-header {
     padding-top: calc(env(safe-area-inset-top, 0px) + 0.7rem);

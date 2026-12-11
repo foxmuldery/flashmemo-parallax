@@ -280,34 +280,155 @@ function createPrivacySpecTexture(paperImg, maxAniso) {
   return tex;
 }
 
-function createLabeledKeycapTexture(baseImg, label, isOrange, maxAniso) {
+// True 3D sculpted spherical-dish mechanical keyboard keycap geometry (tapered skirt + rounded superellipse + concave finger dish!)
+function createSculptedKeycapGeometry(size = 0.56, height = 0.28) {
+  const geo = new THREE.BufferGeometry();
+  const baseHalf = size * 0.5;
+  const topHalf = size * 0.375;
+  const ringSteps = 10; // vertical profile slices from bottom skirt up to top lip
+  const radialSegs = 40; // smooth perimeter around rounded square
+  const dishRings = 5;  // concentric rings across the concave top dish
+
+  function roundedSquarePoint(angle, halfSize, cornerFrac) {
+    // Superellipse-blended rounded square (n=5.2 gives authentic molded PBT keycap corners)
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    const n = 5.0 - cornerFrac * 1.4;
+    const p = 2 / n;
+    const x = Math.sign(ca) * Math.pow(Math.abs(ca), p) * halfSize;
+    const y = Math.sign(sa) * Math.pow(Math.abs(sa), p) * halfSize;
+    return [x, y];
+  }
+
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  // 1. Skirt rings (from bottom z = -height*0.42 up to top collar z = +height*0.58)
+  const zBottom = -height * 0.42;
+  const zTop = height * 0.58;
+  for (let r = 0; r <= ringSteps; r++) {
+    const t = r / ringSteps; // 0 = bottom flare, 1 = top shoulder
+    // Classic SA / Braun molded keycap silhouette: slight flare at bottom, smooth inward taper, soft rounded top shoulder
+    const shoulder = t > 0.84 ? Math.sin(((t - 0.84) / 0.16) * (Math.PI / 2)) * 0.045 : 0;
+    const taper = Math.pow(t, 0.82);
+    const half = baseHalf + (topHalf - baseHalf) * taper - shoulder * size;
+    const z = zBottom + (zTop - zBottom) * (t < 0.88 ? t : 0.88 + Math.sin(((t - 0.88) / 0.12) * (Math.PI / 2)) * 0.12);
+    const cornerFrac = 0.25 + 0.35 * t;
+
+    for (let s = 0; s <= radialSegs; s++) {
+      const a = (s / radialSegs) * Math.PI * 2;
+      const [x, y] = roundedSquarePoint(a, half, cornerFrac);
+      positions.push(x, y, z);
+      // Map UVs so skirt uses outer edge of keycap texture
+      uvs.push(0.5 + (x / (baseHalf * 2.15)), 0.5 + (y / (baseHalf * 2.15)));
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let r = 0; r < ringSteps; r++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = r * stride + s;
+      const b = a + 1;
+      const c = (r + 1) * stride + s;
+      const d = c + 1;
+      indices.push(a, b, d, a, d, c);
+    }
+  }
+
+  // 2. Concave spherical finger-dish top surface (curves gently downward toward center!)
+  const dishStartIdx = positions.length / 3;
+  const dishOuterHalf = topHalf - 0.045 * size;
+  const dishDepth = height * 0.19;
+
+  for (let dr = 0; dr <= dishRings; dr++) {
+    const u = dr / dishRings; // 0 = outer rim, 1 = center
+    const f = 1 - u;
+    const half = dishOuterHalf * f;
+    // Smooth parabolic/spherical finger depression
+    const z = zTop - dishDepth * (1 - f * f);
+    for (let s = 0; s <= radialSegs; s++) {
+      const a = (s / radialSegs) * Math.PI * 2;
+      const [x, y] = roundedSquarePoint(a, half, 0.6);
+      positions.push(x, y, z);
+      // Clean planar UV on the concave dish so Chinese legend maps 100% distortion-free
+      uvs.push(0.5 + x / (dishOuterHalf * 2.08), 0.5 + y / (dishOuterHalf * 2.08));
+    }
+  }
+
+  // Connect top skirt ring to dish outer ring
+  const topSkirtStart = ringSteps * stride;
+  for (let s = 0; s < radialSegs; s++) {
+    const a = topSkirtStart + s;
+    const b = a + 1;
+    const c = dishStartIdx + s;
+    const d = c + 1;
+    indices.push(a, b, d, a, d, c);
+  }
+  for (let dr = 0; dr < dishRings; dr++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = dishStartIdx + dr * stride + s;
+      const b = a + 1;
+      const c = dishStartIdx + (dr + 1) * stride + s;
+      const d = c + 1;
+      indices.push(a, b, d, a, d, c);
+    }
+  }
+
+  // 3. Bottom recess cap (so tumbling keycaps look hollow-molded underneath, never open!)
+  const botCenterIdx = positions.length / 3;
+  positions.push(0, 0, zBottom + height * 0.08);
+  uvs.push(0.5, 0.5);
+  for (let s = 0; s < radialSegs; s++) {
+    indices.push(botCenterIdx, s + 1, s);
+  }
+
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return { geo, dishOuterHalf, zTop, dishDepth };
+}
+
+function createSculptedKeycapTopTexture(label, isOrange, maxAniso) {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext('2d');
 
-  if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
-    ctx.drawImage(baseImg, 0, 0, 256, 256);
-    if (isOrange) {
-      // Warm vermilion tint overlay for highlighted selected word-keycaps
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.fillStyle = 'rgba(216, 62, 38, 0.74)';
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.globalCompositeOperation = 'source-over';
-    }
+  // Authentic matte PBT / ceramic keycap base with subtle concave finger-dish lighting
+  const bg = ctx.createRadialGradient(256, 256, 28, 256, 256, 260);
+  if (isOrange) {
+    bg.addColorStop(0, '#c6361f');
+    bg.addColorStop(0.68, '#dc462c');
+    bg.addColorStop(1, '#eb6044');
   } else {
-    ctx.fillStyle = isOrange ? '#d83e26' : '#e6e0d4';
+    bg.addColorStop(0, '#ded7c9');
+    bg.addColorStop(0.7, '#ece6da');
+    bg.addColorStop(1, '#f7f3eb');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle top-right amber/ivory LED indicator pip on highlighted orange keycaps
+  if (isOrange) {
+    const led = ctx.createRadialGradient(386, 126, 2, 386, 126, 22);
+    led.addColorStop(0, 'rgba(255, 245, 210, 0.95)');
+    led.addColorStop(0.4, 'rgba(255, 198, 92, 0.85)');
+    led.addColorStop(1, 'rgba(255, 160, 50, 0)');
+    ctx.fillStyle = led;
     ctx.beginPath();
-    ctx.roundRect(14, 14, 228, 228, 34);
+    ctx.arc(386, 126, 22, 0, Math.PI * 2);
     ctx.fill();
   }
 
+  // Crisp double-shot legend centered inside the concave dish
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = isOrange ? '#fffaf4' : '#24262b';
-  const fs = label.length >= 3 ? 48 : 62;
+  const fs = label.length >= 3 ? 86 : 112;
   ctx.font = `700 ${fs}px "Noto Sans SC", sans-serif`;
-  ctx.fillText(label, 128, 134);
+  ctx.fillText(label, 256, 264);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -617,46 +738,83 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
   ch3LockRing.position.set(BLAST_CENTER[0], BLAST_CENTER[1], BLAST_CENTER[2] + 0.05);
   chapterGroups[3].add(ch3LockRing);
 
-  const keyOnImg = new Image();
-  keyOnImg.src = 'assets/skeuo/keycap_active.png';
-  const keyOffImg = new Image();
-  keyOffImg.src = 'assets/skeuo/keycap_idle.png';
-
+  // Build a real 3D sculpted spherical-dish mechanical keyboard keycap (tapered skirt + concave top dish + PBT texture)
   function buildWordKeycap(label, isOrange, size) {
     const kg = new THREE.Group();
-    const baseMat = isOrange ? matVermilion : matDarkMetal;
-    kg.add(new THREE.Mesh(new THREE.BoxGeometry(size, size, 0.18), baseMat));
-    const faceMat = new THREE.MeshBasicMaterial({
-      map: createLabeledKeycapTexture(isOrange ? keyOnImg : keyOffImg, label, isOrange, maxAniso),
+    const keyHeight = size * 0.50;
+    const { geo, dishOuterHalf, zTop, dishDepth } = createSculptedKeycapGeometry(size, keyHeight);
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: isOrange ? 0xd83e26 : 0xe8e2d6,
+      metalness: 0.06,
+      roughness: 0.36,
+      bumpMap: tex.aluBump,
+      bumpScale: 0.004,
+      envMapIntensity: 0.95,
+    });
+    const capMesh = new THREE.Mesh(geo, bodyMat);
+    kg.add(capMesh);
+
+    // Concave top legend cap hugging the spherical dish directly (zero flat sticker box!)
+    const dishGeo = new THREE.PlaneGeometry(dishOuterHalf * 1.92, dishOuterHalf * 1.92, 10, 10);
+    const dPos = dishGeo.attributes.position;
+    for (let i = 0; i < dPos.count; i++) {
+      const vx = dPos.getX(i);
+      const vy = dPos.getY(i);
+      const rNorm = Math.min(1, Math.hypot(vx, vy) / (dishOuterHalf * 1.12));
+      const vz = zTop - dishDepth * (1 - rNorm * rNorm) + 0.004;
+      dPos.setZ(i, vz);
+    }
+    dishGeo.computeVertexNormals();
+
+    const legendMat = new THREE.MeshBasicMaterial({
+      map: createSculptedKeycapTopTexture(label, isOrange, maxAniso),
       transparent: true,
       toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
     });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.02, size * 1.02), faceMat);
-    face.position.z = 0.095;
-    kg.add(face);
-    // Back face too so tumbling 360° in midair looks solid and crisp!
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.94, size * 0.94), baseMat);
-    back.rotation.y = Math.PI;
-    back.position.z = -0.094;
-    kg.add(back);
-    kg.userData = { label, isOrange, faceMat };
+    // Mask plane to rounded corners via alpha? Actually color-matched seamless edge blends right into top collar!
+    // Even cleaner: use a rounded-rect subdivided mesh for the top legend dish!
+    const dishShapeGeo = createNormalizedRoundedPlaneGeo(dishOuterHalf * 1.88, dishOuterHalf * 1.88, dishOuterHalf * 0.34, 14);
+    const sPos = dishShapeGeo.attributes.position;
+    for (let i = 0; i < sPos.count; i++) {
+      const vx = sPos.getX(i);
+      const vy = sPos.getY(i);
+      const rNorm = Math.min(1, Math.hypot(vx, vy) / (dishOuterHalf * 1.05));
+      sPos.setZ(i, zTop - dishDepth * (1 - rNorm * rNorm) + 0.005);
+    }
+    dishShapeGeo.computeVertexNormals();
+    dishGeo.dispose();
+
+    const legendMesh = new THREE.Mesh(dishShapeGeo, legendMat);
+    kg.add(legendMesh);
+
+    // Subtle dark mechanical switch cross-stem peeking underneath when tilted
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x22252c, roughness: 0.6, metalness: 0.2 });
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.14, size * 0.14, keyHeight * 0.32, 16), stemMat);
+    stem.rotation.x = Math.PI / 2;
+    stem.position.z = -keyHeight * 0.44;
+    kg.add(stem);
+
+    kg.userData = { label, isOrange };
     return kg;
   }
 
-  // 12 3D word-blocks: stay inside viewport at full blast & tilt 20°-35° so every word reads clearly in mid-air!
+  // 12 sculpted 3D mechanical keyboard keycaps (larger & tilted ~28°-42° so tapered skirts & concave dishes gleam!)
   const CH3_WORDS = [
-    { label: '美术馆', orange: true,  size: 0.56, angle: 0.25,  rad: 1.62, zOut: 1.25, spin: [0.32, -0.42, -0.28], ambient: [1.28, -0.95, 0.44] },
-    { label: '设计展', orange: true,  size: 0.54, angle: 0.88,  rad: 1.56, zOut: 1.10, spin: [-0.28, 0.38, 0.34],  ambient: [1.48, -0.22, 0.30] },
-    { label: '相机',   orange: true,  size: 0.50, angle: 1.62,  rad: 1.48, zOut: 1.35, spin: [0.34, 0.35, -0.32],  ambient: [-1.26, 0.92, 0.38] },
-    { label: '周五',   orange: false, size: 0.48, angle: 2.32,  rad: 1.68, zOut: 1.05, spin: [-0.30, -0.40, 0.28], ambient: null },
-    { label: '下午',   orange: false, size: 0.46, angle: 2.95,  rad: 1.58, zOut: 1.22, spin: [0.36, -0.32, 0.30],  ambient: null },
-    { label: '三点',   orange: false, size: 0.48, angle: 3.55,  rad: 1.66, zOut: 1.15, spin: [-0.32, 0.42, -0.26], ambient: null },
-    { label: '现代',   orange: true,  size: 0.52, angle: 4.18,  rad: 1.54, zOut: 1.40, spin: [0.28, 0.36, 0.35],   ambient: null },
-    { label: '工业',   orange: true,  size: 0.50, angle: 4.82,  rad: 1.58, zOut: 1.20, spin: [-0.36, -0.28, 0.32], ambient: null },
-    { label: '胶片',   orange: false, size: 0.46, angle: 5.42,  rad: 1.70, zOut: 1.08, spin: [0.26, -0.38, -0.34], ambient: null },
-    { label: '电池',   orange: false, size: 0.44, angle: 5.98,  rad: 1.48, zOut: 1.30, spin: [-0.30, 0.34, 0.36],  ambient: null },
-    { label: '#标签',  orange: true,  size: 0.48, angle: 1.26,  rad: 1.24, zOut: 1.58, spin: [0.28, -0.30, 0.26],  ambient: null },
-    { label: '灵感',   orange: false, size: 0.45, angle: 4.48,  rad: 1.28, zOut: 1.52, spin: [-0.26, 0.34, -0.28], ambient: null },
+    { label: '美术馆', orange: true,  size: 0.64, angle: 0.25,  rad: 1.62, zOut: 1.25, spin: [0.46, -0.52, -0.26], ambient: [1.28, -0.95, 0.44] },
+    { label: '设计展', orange: true,  size: 0.62, angle: 0.88,  rad: 1.56, zOut: 1.10, spin: [-0.42, 0.48, 0.32],  ambient: [1.48, -0.22, 0.30] },
+    { label: '相机',   orange: true,  size: 0.58, angle: 1.62,  rad: 1.48, zOut: 1.35, spin: [0.48, 0.44, -0.30],  ambient: [-1.26, 0.92, 0.38] },
+    { label: '周五',   orange: false, size: 0.56, angle: 2.32,  rad: 1.68, zOut: 1.05, spin: [-0.44, -0.48, 0.26], ambient: null },
+    { label: '下午',   orange: false, size: 0.54, angle: 2.95,  rad: 1.58, zOut: 1.22, spin: [0.50, -0.42, 0.28],  ambient: null },
+    { label: '三点',   orange: false, size: 0.56, angle: 3.55,  rad: 1.66, zOut: 1.15, spin: [-0.46, 0.52, -0.24], ambient: null },
+    { label: '现代',   orange: true,  size: 0.60, angle: 4.18,  rad: 1.54, zOut: 1.40, spin: [0.42, 0.46, 0.32],   ambient: null },
+    { label: '工业',   orange: true,  size: 0.58, angle: 4.82,  rad: 1.58, zOut: 1.20, spin: [-0.50, -0.38, 0.30], ambient: null },
+    { label: '胶片',   orange: false, size: 0.54, angle: 5.42,  rad: 1.70, zOut: 1.08, spin: [0.40, -0.48, -0.32], ambient: null },
+    { label: '电池',   orange: false, size: 0.52, angle: 5.98,  rad: 1.48, zOut: 1.30, spin: [-0.44, 0.44, 0.34],  ambient: null },
+    { label: '#标签',  orange: true,  size: 0.56, angle: 1.26,  rad: 1.24, zOut: 1.58, spin: [0.42, -0.40, 0.24],  ambient: null },
+    { label: '灵感',   orange: false, size: 0.54, angle: 4.48,  rad: 1.28, zOut: 1.52, spin: [-0.40, 0.44, -0.26], ambient: null },
   ];
 
   const ch3Parts = CH3_WORDS.map((cfg) => {
@@ -672,18 +830,6 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     chapterGroups[3].add(mesh);
     return { ...cfg, mesh };
   });
-
-  function refreshKeycapTextures() {
-    ch3Parts.forEach((p) => {
-      const baseImg = p.orange ? keyOnImg : keyOffImg;
-      if (!baseImg.complete || baseImg.naturalWidth === 0) return;
-      p.mesh.userData.faceMat.map.dispose();
-      p.mesh.userData.faceMat.map = createLabeledKeycapTexture(baseImg, p.label, p.orange, maxAniso);
-      p.mesh.userData.faceMat.needsUpdate = true;
-    });
-  }
-  keyOnImg.onload = refreshKeycapTextures;
-  keyOffImg.onload = refreshKeycapTextures;
 
   // --- CHAPTER 4: Wider Side-by-Side 3D Film Workshop + Collection Long-Image (Interactive Front/Back Swap!) ---
   const ch4Workshop = buildDeviceSlab(tex.workshop, false, { width: 1.94, height: 3.88 });
@@ -1008,14 +1154,14 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       }
     }
 
-    const dAlpha = 1 - Math.exp(-2.4 * lastDt);
+    const dAlpha = 1 - Math.exp(-3.4 * lastDt);
     dragYaw += (targetYaw - dragYaw) * dAlpha;
     dragPitch += (targetPitch - dragPitch) * dAlpha;
 
-    const baseScrollYaw = isReduced ? 0 : (localK - 0.5) * 0.16;
-    const idleFloatY = isReduced ? 0 : Math.sin(timeSec * 0.28) * 0.02;
-    const hoverYaw = isReduced || currentIsPortrait ? 0 : pointerX * 0.06;
-    const hoverPitch = isReduced || currentIsPortrait ? 0 : pointerY * 0.035;
+    const baseScrollYaw = isReduced ? 0 : (localK - 0.5) * 0.20;
+    const idleFloatY = isReduced ? 0 : Math.sin(timeSec * 0.42) * 0.024;
+    const hoverYaw = isReduced || currentIsPortrait ? 0 : pointerX * 0.07;
+    const hoverPitch = isReduced || currentIsPortrait ? 0 : pointerY * 0.04;
 
     const defaultAngleY = chapter === 1 ? -0.10 : (chapter === 4 || chapter === 7 ? -0.08 : -0.18);
     const defaultAngleX = chapter === 1 ? 0.04 : 0.035;
@@ -1054,9 +1200,9 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     // Dedicated secondary damper (smoothCh3U) guarantees keycaps glide like underwater slow-motion even on fast flicks!
     {
       const rawU = ch3TapCycleTime >= 0
-        ? clamp01(ch3TapCycleTime / 8.0)
+        ? clamp01(ch3TapCycleTime / 5.4)
         : (isReduced ? 0.54 : clamp01(localK));
-      const kAlpha = isReduced ? 1 : (1 - Math.exp(-2.2 * lastDt));
+      const kAlpha = isReduced ? 1 : (1 - Math.exp(-3.4 * lastDt));
       smoothCh3U += (rawU - smoothCh3U) * kAlpha;
       const cycleU = smoothCh3U;
 
@@ -1194,7 +1340,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     timeSec += dtSec;
     if (ch3TapCycleTime >= 0) {
       ch3TapCycleTime += dtSec;
-      if (ch3TapCycleTime >= 8.0) ch3TapCycleTime = -1;
+      if (ch3TapCycleTime >= 5.4) ch3TapCycleTime = -1;
     }
     if (currentOpacity > 0.01) {
       renderer.render(scene, camera);

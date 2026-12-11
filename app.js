@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=12';
-import { I18N } from './assets/js/i18n.js?v=12';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=13';
+import { I18N } from './assets/js/i18n.js?v=13';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -807,15 +807,15 @@ function tick(now) {
     if (forceReduced) {
       currentP = targetP;
     } else {
-      const dampRate = isCoarsePointer ? 2.0 : 1.35;
+      const dampRate = isCoarsePointer ? 3.0 : 2.0;
       const alpha = 1 - Math.exp(-dampRate * dt);
       let step = (targetP - currentP) * alpha;
-      const maxSpeed = isDotJumping ? 0.34 : (isCoarsePointer ? 0.068 : 0.042);
+      const maxSpeed = isDotJumping ? 0.45 : (isCoarsePointer ? 0.10 : 0.064);
       const maxStep = maxSpeed * dt;
       if (Math.abs(step) > maxStep) step = Math.sign(step) * maxStep;
       currentP += step;
     }
-    const pAlpha = 1 - Math.exp(-1.6 * dt);
+    const pAlpha = 1 - Math.exp(-2.2 * dt);
     smoothPX += (pointerX - smoothPX) * pAlpha;
     smoothPY += (pointerY - smoothPY) * pAlpha;
     render(currentP, dt);
