@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <div id="stage-loader" aria-hidden="true">
@@ -133,7 +133,7 @@
       </section>
 
       <!-- SCENE 7: 06 / DOWNLOAD & COMMUNITY FINALE -->
-      <section class="scene" id="scene-7" data-scene="7" aria-label="全生态免费公测下载与社区反馈">
+      <section class="scene" id="scene-7" data-scene="7" aria-label="全平台下载与社区反馈">
         <img class="layer layer--scene" id="s7-scene"
           src="assets/layers-1920/bg7-1920.webp"
           srcset="assets/layers-1920/bg7-1920.webp 1920w, assets/layers/bg7-3840.webp 3840w"
@@ -174,10 +174,10 @@
     <!-- Prominent Cover Quick-Download Bar (immediately clickable at p = 0, fades out cleanly on scroll) -->
     <div id="cover-cta-bar" class="cover-cta-bar">
       <a class="action-btn action-btn--accent" href="https://testflight.apple.com/join/d3tFZH45" target="_blank" rel="noopener" data-i18n="heroIosBtn">
-        iOS / macOS 公测 ↗
+        iOS / macOS 抢先版 ↗
       </a>
-      <a class="action-btn action-btn--dark-cover" id="hero-android-btn" href="https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-release.apk" target="_blank" rel="noopener">
-        ↓ Android 离线版 (199 MB)
+      <a class="action-btn action-btn--dark-cover" id="hero-android-btn" href="https://fm-release.foxlaoy.com/v1/download/v1.0.0-4159/app-release.apk" target="_blank" rel="noopener">
+        ↓ Android 正式版 (199 MB)
       </a>
       <button type="button" class="cover-more-link" data-open-modal="download-modal" data-i18n="heroAllPlatforms">
         手表端与全部下载 →
@@ -215,7 +215,7 @@
         <h2 class="beat-headline" data-i18n="s2Headline">按一下实体键，吐字、转写、设提醒一气呵成。</h2>
         <p class="beat-body" data-i18n="s2Body">支持系统电源键、自定义侧键或轻点背面一键呼出热敏录音机台。端侧 SenseVoice 100% 离线实时吐字，随口说「周五下午三点」自动排好准点提醒。</p>
         <div class="beat-actions">
-          <button type="button" class="inline-cta" data-open-modal="download-modal" data-i18n="s2Cta1">立即下载公测</button>
+          <button type="button" class="inline-cta" data-open-modal="download-modal" data-i18n="s2Cta1">立即下载安装</button>
           <button type="button" class="inline-cta inline-cta--subtle" data-open-modal="guide-modal" data-i18n="s2Cta2">快捷呼出设置说明</button>
         </div>
       </article>
@@ -259,10 +259,10 @@
 
       <article class="copy-block copy-block--s7" id="copy-7" aria-hidden="true">
         <span class="beat-kicker" data-i18n="s7Kicker">06 / DOWNLOAD &amp; COMMUNITY</span>
-        <h2 class="beat-headline" data-i18n="s7Headline">一台装进口袋的复古声学卡片机，免费开放公测。</h2>
-        <p class="beat-body" data-i18n="s7Body">拒绝臃肿文件夹与云端焦虑，用模拟 VU 表、彩色书脊纸叠与物理阻尼接住每一次灵光。全端共享一致手感与简 / 繁 / EN 三语界面，欢迎订阅克制的更新频道或直接留言反馈。</p>
+        <h2 class="beat-headline" data-i18n="s7Headline">一台装进口袋的复古声学卡片机，灵感随手留存。</h2>
+        <p class="beat-body" data-i18n="s7Body">拒绝臃肿文件夹与云端焦虑，用模拟 VU 表、彩色书脊纸叠与物理阻尼接住每一次灵光。全端共享一致手感与简 / 繁 / EN / 日本語 / 한국어 五语界面，欢迎订阅克制的更新频道或直接留言反馈。</p>
         <div class="beat-actions">
-          <button type="button" class="action-btn action-btn--accent" data-open-modal="download-modal" data-i18n="s7Cta1">全生态公测下载</button>
+          <button type="button" class="action-btn action-btn--accent" data-open-modal="download-modal" data-i18n="s7Cta1">全平台下载</button>
           <button type="button" class="action-btn action-btn--ghost" data-open-modal="feedback-modal" data-i18n="s7Cta2">更新频道与匿名信箱</button>
           <button type="button" class="action-btn action-btn--ghost" data-open-modal="guide-modal" data-i18n="s7Cta3">常见疑问 FAQ</button>
         </div>
@@ -283,18 +283,18 @@
   <dialog id="download-modal" class="studio-dialog" aria-labelledby="download-title">
     <div class="dialog-inner">
       <div class="dialog-header">
-        <h2 id="download-title" class="dialog-title" data-i18n="dlTitle">全生态公测下载 · FLASH MEMO</h2>
+        <h2 id="download-title" class="dialog-title" data-i18n="dlTitle">全平台下载 · FLASH MEMO</h2>
         <button type="button" class="dialog-close" data-close-modal data-i18n="modalClose">关闭</button>
       </div>
       <div class="dialog-body">
-        <p class="dialog-lead" data-i18n="dlLead">免费开放公测 · 所有平台共享一致手感与简 / 繁 / EN 三语界面</p>
+        <p class="dialog-lead" data-i18n="dlLead">免费基础版 + 激活码解锁完整 Pro · 简 / 繁 / EN / 日 / 韩五语界面 · 支持 5 语离线语音转写</p>
         <div class="dl-grid">
           <article class="dl-card">
             <div class="dl-head">
-              <h3 data-i18n="dlAppleTitle">iOS / 平板 / 桌面端公测</h3>
+              <h3 data-i18n="dlAppleTitle">iOS / 平板 / 桌面端 (TestFlight)</h3>
               <span class="dl-badge" id="dl-apple-badge">v1.0.0 (42009)</span>
             </div>
-            <p class="dl-desc" data-i18n="dlAppleDesc">支持手机、平板、配套手表与桌面端，经官方 TestFlight 公测通道直接安装。</p>
+            <p class="dl-desc" data-i18n="dlAppleDesc">App Store 审核期间，支持手机、平板、配套手表与桌面端经官方 TestFlight 抢先安装。</p>
             <p class="dl-note" data-i18n="dlAppleNote">提示：若在聊天软件内置浏览器打不开，请复制链接在系统浏览器中打开。</p>
             <div class="dl-actions">
               <a class="action-btn action-btn--accent" href="https://testflight.apple.com/join/d3tFZH45" target="_blank" rel="noopener" data-i18n="dlAppleBtn">前往 TestFlight 安装 ↗</a>
@@ -303,18 +303,18 @@
 
           <article class="dl-card">
             <div class="dl-head">
-              <h3 data-i18n="dlAndroidTitle">Android 离线版</h3>
-              <span class="dl-badge" id="dl-android-badge">v1.0.0+4157 · 199 MB</span>
+              <h3 data-i18n="dlAndroidTitle">Android 正式版（激活码解锁 Pro）</h3>
+              <span class="dl-badge" id="dl-android-badge">v1.0.0+4159 · 199 MB</span>
             </div>
-            <p class="dl-desc" data-i18n="dlAndroidDesc">内置 SenseVoice 离线语音模型，装完即刻断网可用，适配主流直板机与折叠屏。</p>
+            <p class="dl-desc" data-i18n="dlAndroidDesc">内置 SenseVoice 离线语音模型，基础功能免费可用；在「设置 → Pro」输入 18 位激活码或离线凭证即可永久解锁完整 Pro。</p>
             <div class="sha-bar">
-              <code id="dl-sha-code">SHA-256: a16f419d…75ccf5</code>
-              <button type="button" class="copy-sha-btn" id="copy-sha-btn" data-sha="a16f419da967586681d6bd1338d99ff028a9886756373a2c160958cb5175ccf5" data-i18n="dlCopySha">复制校验码</button>
+              <code id="dl-sha-code">SHA-256: 3c0a7d24…1156a5</code>
+              <button type="button" class="copy-sha-btn" id="copy-sha-btn" data-sha="3c0a7d247eff520a2fde1814248e4e2bdd15a3b1eb741ac987313adabe1156a5" data-i18n="dlCopySha">复制校验码</button>
             </div>
             <div class="dl-actions">
-              <a class="action-btn action-btn--solid" id="dl-android-mirror" href="https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-release.apk" target="_blank" rel="noopener" data-i18n="dlMirrorBtn">↓ 国内高速镜像</a>
-              <a class="action-btn action-btn--ghost" id="dl-android-direct" href="https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-release.apk" target="_blank" rel="noopener" data-i18n="dlDirectBtn">GitHub 直连</a>
-              <a class="action-btn action-btn--ghost" id="dl-android-lite" href="https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-ota-lite.apk" target="_blank" rel="noopener">轻量升级包 (46.1 MB)</a>
+              <a class="action-btn action-btn--solid" id="dl-android-mirror" href="https://fm-release.foxlaoy.com/v1/download/v1.0.0-4159/app-release.apk" target="_blank" rel="noopener" data-i18n="dlMirrorBtn">↓ 国内高速镜像</a>
+              <a class="action-btn action-btn--ghost" id="dl-android-direct" href="https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4159/app-release.apk" target="_blank" rel="noopener" data-i18n="dlDirectBtn">GitHub 直连</a>
+              <a class="action-btn action-btn--ghost" id="dl-android-lite" href="https://fm-release.foxlaoy.com/v1/download/v1.0.0-4159/app-ota-lite.apk" target="_blank" rel="noopener">轻量升级包 (46.1 MB)</a>
             </div>
           </article>
 
@@ -450,6 +450,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="app.js?v=21"></script>
+  <script type="module" src="app.js?v=22"></script>
 </body>
 </html>

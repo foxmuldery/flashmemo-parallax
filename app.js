@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=21';
-import { I18N } from './assets/js/i18n.js?v=21';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=22';
+import { I18N } from './assets/js/i18n.js?v=22';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -77,13 +77,13 @@ const releaseState = {
   iosBuild: 42009,
   iosDisplayLabel: "iOS v1.0.0 (42009)",
   androidVersion: "1.0.0",
-  androidBuild: 4157,
+  androidBuild: 4159,
   androidSizeLabel: "199 MB",
   liteSizeLabel: "46.1 MB",
-  sha256: "a16f419da967586681d6bd1338d99ff028a9886756373a2c160958cb5175ccf5",
-  mirrorUrl: "https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-release.apk",
-  directUrl: "https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4157/app-release.apk",
-  liteMirrorUrl: "https://fm-release.foxlaoy.com/v1/download/v1.0.0-4157/app-ota-lite.apk",
+  sha256: "3c0a7d247eff520a2fde1814248e4e2bdd15a3b1eb741ac987313adabe1156a5",
+  mirrorUrl: "https://fm-release.foxlaoy.com/v1/download/v1.0.0-4159/app-release.apk",
+  directUrl: "https://github.com/foxmuldery/starcardhomepage/releases/download/v1.0.0-4159/app-release.apk",
+  liteMirrorUrl: "https://fm-release.foxlaoy.com/v1/download/v1.0.0-4159/app-ota-lite.apk",
 };
 
 // =========================================================================
