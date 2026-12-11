@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div id="stage-loader" aria-hidden="true">
@@ -28,12 +28,14 @@
     </div>
   </div>
 
-  <!-- Minimal floating language toggle on cover (fades out once corner-header reveals) -->
+  <!-- Minimal floating 5-language toggle on cover (fades out once corner-header reveals) -->
   <div id="cover-lang-bar" class="cover-lang-bar">
-    <div class="lang-switch lang-switch--light" role="group" aria-label="切换语言">
+    <div class="lang-switch lang-switch--light" role="group" aria-label="Language">
       <button type="button" data-lang="zh-CN" aria-pressed="true">简</button>
       <button type="button" data-lang="zh-TW" aria-pressed="false">繁</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="ja" aria-pressed="false">日</button>
+      <button type="button" data-lang="ko" aria-pressed="false">한</button>
     </div>
   </div>
 
@@ -45,10 +47,12 @@
       <span class="brand-sub">FLASH MEMO</span>
     </button>
     <div class="header-actions">
-      <div class="lang-switch" role="group" aria-label="切换语言">
+      <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" data-lang="zh-CN" aria-pressed="true">简</button>
         <button type="button" data-lang="zh-TW" aria-pressed="false">繁</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="ja" aria-pressed="false">日</button>
+        <button type="button" data-lang="ko" aria-pressed="false">한</button>
       </div>
       <button type="button" class="action-btn action-btn--ghost" data-open-modal="guide-modal" data-i18n="navGuide">
         隐私与问答
@@ -446,6 +450,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="app.js?v=15"></script>
+  <script type="module" src="app.js?v=16"></script>
 </body>
 </html>

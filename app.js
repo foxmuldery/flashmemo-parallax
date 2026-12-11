@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=15';
-import { I18N } from './assets/js/i18n.js?v=15';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=16';
+import { I18N } from './assets/js/i18n.js?v=16';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -87,7 +87,7 @@ const releaseState = {
 };
 
 // =========================================================================
-// Trilingual i18n Engine (简 / 繁 / EN)
+// 5-Language i18n Engine (简 / 繁 / EN / 日本語 / 한국어)
 // =========================================================================
 function detectInitialLang() {
   if (forcedLang && I18N[forcedLang]) return forcedLang;
@@ -96,6 +96,8 @@ function detectInitialLang() {
     if (saved && I18N[saved]) return saved;
   } catch {}
   const nav = (navigator.language || "zh-CN").toLowerCase();
+  if (nav.startsWith("ja")) return "ja";
+  if (nav.startsWith("ko")) return "ko";
   if (nav.startsWith("zh-tw") || nav.startsWith("zh-hk") || nav.startsWith("zh-mo") || nav.includes("hant")) {
     return "zh-TW";
   }
@@ -642,8 +644,29 @@ function scrollToP(p) {
   });
 }
 
+let scrollIdleTimer = null;
+
+function settleIfStuckInWipe() {
+  if (isScreenshot || forceReduced) return;
+  const p = readScrollP();
+  for (let i = 0; i < TRANSITIONS.length; i++) {
+    const T = TRANSITIONS[i];
+    if (p > T.start + 0.002 && p < T.end - 0.002) {
+      const mid = (T.start + T.end) * 0.5;
+      // Gently glide clear of the pillar wipe so the screen never stalls half-covered
+      const safeP = p < mid ? Math.max(0, T.start - 0.012) : Math.min(1, T.end + 0.014);
+      scrollToP(safeP);
+      return;
+    }
+  }
+}
+
 window.addEventListener("scroll", () => {
-  if (!isScreenshot) targetP = readScrollP();
+  if (!isScreenshot) {
+    targetP = readScrollP();
+    if (scrollIdleTimer) clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = setTimeout(settleIfStuckInWipe, 220);
+  }
 }, { passive: true });
 
 window.addEventListener("resize", () => {
@@ -807,15 +830,13 @@ function tick(now) {
     if (forceReduced) {
       currentP = targetP;
     } else {
-      const dampRate = isCoarsePointer ? 3.0 : 2.0;
+      // Crisp, natural 1:1 finger/trackpad feel with subtle micro-smoothing (zero runaway drift after stopping!)
+      const dampRate = isCoarsePointer ? 12.0 : 9.0;
       const alpha = 1 - Math.exp(-dampRate * dt);
-      let step = (targetP - currentP) * alpha;
-      const maxSpeed = isDotJumping ? 0.45 : (isCoarsePointer ? 0.10 : 0.064);
-      const maxStep = maxSpeed * dt;
-      if (Math.abs(step) > maxStep) step = Math.sign(step) * maxStep;
-      currentP += step;
+      currentP += (targetP - currentP) * alpha;
+      if (Math.abs(targetP - currentP) < 0.00015) currentP = targetP;
     }
-    const pAlpha = 1 - Math.exp(-2.2 * dt);
+    const pAlpha = 1 - Math.exp(-5.5 * dt);
     smoothPX += (pointerX - smoothPX) * pAlpha;
     smoothPY += (pointerY - smoothPY) * pAlpha;
     render(currentP, dt);

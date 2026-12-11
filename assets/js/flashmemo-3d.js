@@ -1198,7 +1198,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
       }
     }
 
-    const dAlpha = 1 - Math.exp(-3.4 * lastDt);
+    const dAlpha = 1 - Math.exp(-6.0 * lastDt);
     dragYaw += (targetYaw - dragYaw) * dAlpha;
     dragPitch += (targetPitch - dragPitch) * dAlpha;
 
@@ -1245,9 +1245,9 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     // Dedicated secondary damper (smoothCh3U) guarantees keycaps glide like underwater slow-motion even on fast flicks!
     {
       const rawU = ch3TapCycleTime >= 0
-        ? clamp01(ch3TapCycleTime / 5.4)
+        ? clamp01(ch3TapCycleTime / 3.8)
         : (isReduced ? 0.54 : clamp01(localK));
-      const kAlpha = isReduced ? 1 : (1 - Math.exp(-3.4 * lastDt));
+      const kAlpha = isReduced ? 1 : (1 - Math.exp(-7.5 * lastDt));
       smoothCh3U += (rawU - smoothCh3U) * kAlpha;
       const cycleU = smoothCh3U;
 
@@ -1385,7 +1385,7 @@ export function createFlashMemo3D({ canvas, onReady, onDragStateChange }) {
     timeSec += dtSec;
     if (ch3TapCycleTime >= 0) {
       ch3TapCycleTime += dtSec;
-      if (ch3TapCycleTime >= 5.4) ch3TapCycleTime = -1;
+      if (ch3TapCycleTime >= 3.8) ch3TapCycleTime = -1;
     }
     if (currentOpacity > 0.01) {
       renderer.render(scene, camera);

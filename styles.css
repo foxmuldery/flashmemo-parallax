@@ -9,7 +9,7 @@
   --accent-amber: #d99b43;
   --surface-dialog: #17191d;
   --surface-card: #202329;
-  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Yu Gothic", "Apple SD Gothic Neo", "Malgun Gothic", "Helvetica Neue", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 }
 
@@ -125,10 +125,10 @@ a {
   border: none;
   background: transparent;
   color: rgba(243, 239, 230, 0.74);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
   font-weight: 500;
-  padding: 0.28rem 0.56rem;
+  padding: 0.26rem 0.48rem;
   border-radius: 999px;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease;
@@ -356,9 +356,9 @@ a {
   }
 }
 
-/* Fixed stage + balanced cinematic 7-chapter scroll runway */
+/* Fixed stage + natural 1:1 7-chapter scroll track (~200vh per chapter) */
 .scroll-track {
-  height: 2600vh;
+  height: 1400vh;
   width: 100%;
   pointer-events: none;
 }
@@ -939,7 +939,7 @@ a {
    Mobile & Portrait Optimization
    ========================================================================== */
 @media (max-width: 860px), (max-aspect-ratio: 1 / 1) {
-  .scroll-track { height: 1800svh; }
+  .scroll-track { height: 960svh; }
 
   .corner-header {
     padding-top: calc(env(safe-area-inset-top, 0px) + 0.7rem);
