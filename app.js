@@ -1,5 +1,5 @@
-import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=18';
-import { I18N } from './assets/js/i18n.js?v=18';
+import { createFlashMemo3D } from './assets/js/flashmemo-3d.js?v=19';
+import { I18N } from './assets/js/i18n.js?v=19';
 
 const params = new URLSearchParams(window.location.search);
 const isScreenshot = params.get("screenshot") === "1";
@@ -89,19 +89,30 @@ const releaseState = {
 // =========================================================================
 // 5-Language i18n Engine (简 / 繁 / EN / 日本語 / 한국어)
 // =========================================================================
+function matchSupportedLang(tag) {
+  const t = String(tag || "").toLowerCase().replace(/_/g, "-");
+  if (!t) return null;
+  if (t.startsWith("ja")) return "ja";
+  if (t.startsWith("ko")) return "ko";
+  if (t.startsWith("en")) return "en";
+  if (t.startsWith("yue") || t.includes("hant") || /^zh-(tw|hk|mo)/.test(t)) return "zh-TW";
+  if (t.startsWith("zh")) return "zh-CN";
+  return null;
+}
+
+// Default = the visitor's system / browser language; anything unsupported falls back to English.
+// An explicit ?lang= or a language the visitor picked earlier still wins.
 function detectInitialLang() {
   if (forcedLang && I18N[forcedLang]) return forcedLang;
   try {
     const saved = localStorage.getItem("flashmemo_lang");
     if (saved && I18N[saved]) return saved;
   } catch {}
-  const nav = (navigator.language || "zh-CN").toLowerCase();
-  if (nav.startsWith("ja")) return "ja";
-  if (nav.startsWith("ko")) return "ko";
-  if (nav.startsWith("zh-tw") || nav.startsWith("zh-hk") || nav.startsWith("zh-mo") || nav.includes("hant")) {
-    return "zh-TW";
+  const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+  for (const tag of prefs) {
+    const hit = matchSupportedLang(tag);
+    if (hit) return hit;
   }
-  if (nav.startsWith("zh")) return "zh-CN";
   return "en";
 }
 
