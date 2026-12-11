@@ -98,6 +98,8 @@ export const I18N = {
     faq3A: '单卡点击分享即可在 8 款胶片样式中自由切换并导出 300DPI 高清图；长按多选多张卡片点「合成闪记」，一键生成彩色书脊合集长图。',
     faq4Q: '04 · 支持哪些界面语言与离线语音语种？',
     faq4A: 'App 界面支持简体中文、繁體中文、English、日本語、한국어 五语种随时切换；离线 SenseVoice 语音识别支持普通话、粤语、英语、日语、韩语，可单语锁定、双语防误判锁定或全自动识别。',
+    faq5Q: '05 · 切到后台或锁屏时会继续录音吗？会在后台监听吗？',
+    faq5A: '不会在后台监听或自动开始录音。后台音频模式（仅 iOS）仅在你主动开始录音后允许切到后台或锁屏继续录制，录音结束即停止（Android 对应为录音期间的前台状态栏通知）。',
 
     fbModalTitle: '更新频道与匿名信箱',
     fbChannelTitle: '产品更新频道',
@@ -224,6 +226,8 @@ export const I18N = {
     faq3A: '單卡點擊分享即可在 8 款膠片樣式中自由切換並匯出 300DPI 高清圖；長按多選多張卡片點「合成閃記」，一鍵產生彩色書脊合集長圖。',
     faq4Q: '04 · 支援哪些介面語言與離線語言語種？',
     faq4A: 'App 介面支援簡體中文、繁體中文、English、日本語、한국어 五語種隨時切換；離線 SenseVoice 語音辨識支援華語、粵語、英語、日語、韓語，可單語鎖定、雙語防誤判鎖定或全自動辨識。',
+    faq5Q: '05 · 切換到背景或鎖定畫面時會繼續錄音嗎？會在背景監聽嗎？',
+    faq5A: '不會在背景監聽或自動開始錄音。背景音訊模式（僅 iOS）僅在您主動開始錄音後允許切到背景或鎖屏繼續錄製，錄音結束即停止（Android 對應為錄音期間的前景通知）。',
 
     fbModalTitle: '更新頻道與匿名信箱',
     fbChannelTitle: '產品更新頻道',
@@ -350,6 +354,8 @@ export const I18N = {
     faq3A: 'Tap Share on a single card to choose from 8 analog film layouts at 300DPI; or multi-select cards and tap Stitch Memo to generate a spine-indexed long image.',
     faq4Q: '04 · Which UI languages and offline speech languages are supported?',
     faq4A: 'The interface supports Simplified Chinese, Traditional Chinese, English, Japanese, and Korean. On-device SenseVoice ASR supports Mandarin, Cantonese, English, Japanese, and Korean with single/dual-language lock or full auto-detect.',
+    faq5Q: '05 · Does recording continue in the background or when locked? Does it listen passively?',
+    faq5A: 'It never listens passively or starts recording on its own. Background Audio Mode (iOS only) lets recording continue when backgrounded or locked only after you start recording yourself, and stops as soon as recording ends (on Android this corresponds to the foreground recording notification).',
 
     fbModalTitle: 'Release Channel & Anonymous Mailbox',
     fbChannelTitle: 'Quiet Release Channel',
@@ -476,6 +482,8 @@ export const I18N = {
     faq3A: '単一カードの共有から 8 種のフィルム書式を選んで 300DPI 出力できます。複数選択から「まとめ閃記」を押すと背表紙付き長画像を生成します。',
     faq4Q: '04 · 対応している UI 言語とオフライン音声言語は？',
     faq4A: 'UI は簡体中文・繁體中文・English・日本語・한국어 の 5 言語に対応。オフライン音声認識は中国語（普通話）・広東語・英語・日本語・韓国語の単一/2言語ロックおよび自動判別に対応します。',
+    faq5Q: '05 · バックグラウンドや画面ロック中でも録音は続きますか？常時待ち受けしますか？',
+    faq5A: 'バックグラウンドで常時待ち受けしたり、自動で録音を始めたりすることはありません。バックグラウンドオーディオモード（iOS のみ）は、ユーザー自身が録音を開始した後に限りバックグラウンド／ロック中の継続録音を許可し、録音終了と同時に停止します（Android では録音中のフォアグラウンド通知に相当します）。',
 
     fbModalTitle: '更新チャンネル・匿名ご意見箱',
     fbChannelTitle: '静かなリリース通知チャンネル',
@@ -602,6 +610,8 @@ export const I18N = {
     faq3A: '개별 카드 공유에서 8가지 필름 서식을 골라 300DPI 고해상도로 저장하거나, 여러 카드를 선택해 컬러 책등 합본 롱이미지로 한 번에 생성할 수 있습니다.',
     faq4Q: '04 · 어떤 UI 언어와 오프라인 음성 언어를 지원하나요?',
     faq4A: 'UI는 간체중국어·번체중국어·English·日本語·한국어 5개 언어를 지원합니다. 오프라인 SenseVoice 음성인식은 중국어·광둥어·영어·일본어·한국어의 단일/이중 언어 고정 및 자동 인식을 지원합니다.',
+    faq5Q: '05 · 백그라운드나 화면 잠금 상태에서도 녹음이 이어지나요? 백그라운드에서 상시 청취하나요?',
+    faq5A: '백그라운드에서 상시 청취하거나 스스로 녹음을 시작하지 않습니다. 백그라운드 오디오 모드(iOS 한정)는 사용자가 직접 녹음을 시작한 뒤에만 백그라운드/잠금 중 녹음을 이어갈 수 있게 하며, 녹음이 끝나면 즉시 중지됩니다(Android에서는 녹음 중 포그라운드 알림에 해당합니다).',
 
     fbModalTitle: '업데이트 채널 · 익명 제보함',
     fbChannelTitle: '조용한 출시 알림 채널',
